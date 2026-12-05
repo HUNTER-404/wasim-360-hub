@@ -57,8 +57,6 @@
         font-size:clamp(2.3rem,8vw,3.9rem); line-height:1.08; margin:18px 0 6px; letter-spacing:.5px;
       }
       h1.site-title .accent{ color:#818cf8; }
-      .hero-owner{ color:var(--muted); font-size:1.02rem; margin:0 0 8px; }
-      .hero-owner strong{ color:var(--text); }
       .hero-tagline{ color:var(--faint); max-width:560px; margin:0 auto; font-size:1.05rem; line-height:1.65; }
       .socials{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:22px; }
       .social-btn{
@@ -160,9 +158,6 @@
       .loading{ text-align:center; color:var(--faint); padding:40px 0; }
 
       footer{ margin-top:56px; border-top:1px solid var(--card-border); padding:26px 0 8px; text-align:center; color:var(--faint); font-size:.92rem; }
-      footer .f-socials{ display:flex; gap:14px; justify-content:center; margin-bottom:12px; }
-      footer .f-socials a{ display:inline-flex; padding:8px; min-height:36px; align-items:center; }
-      footer .f-socials svg{ width:21px; height:21px; fill:var(--muted); }
       footer a.admin-link{ color:var(--muted); font-weight:600; text-decoration:none; padding:8px 10px; display:inline-block; min-height:36px; }
 
       /* Modal */
@@ -335,7 +330,6 @@
           <div class="stars" id="starsBox" aria-hidden="true"></div>
           <span class="hero-badge"><span class="dot"></span> WASIM 360-এর অফিসিয়াল হাব</span>
           <h1 class="site-title">WASIM <span class="accent">360</span> Hub</h1>
-          <p class="hero-owner">by <strong>মোঃ ওয়াসিম</strong> · WASIM 360</p>
           <p class="hero-tagline" id="heroTagline"></p>
           <div id="lottieHero" aria-hidden="true"><span class="lottie-fallback">▶️</span></div>
           <div class="socials" id="heroSocials"></div>
@@ -373,9 +367,8 @@
         </main>
 
         <footer>
-          <div class="f-socials" id="footSocials"></div>
-          <div>© WASIM 360 Hub · তৈরি করেছেন <strong>মোঃ ওয়াসিম</strong></div>
-          <div id="footContact" style="margin-top:6px;"></div>
+          <div class="socials" id="footSocials" style="margin-top:0;"></div>
+          <div id="footContact" style="margin-top:12px;"></div>
           <div style="margin-top:8px;"><a class="admin-link" href="#admin">অ্যাডমিন প্যানেল</a></div>
         </footer>
       </div>
@@ -622,8 +615,8 @@
         tagline: "অ্যাপ, টিউটোরিয়াল ভিডিও আর কার্যকর সব মেথড — WASIM 360-এর সবকিছু এখন এক ঠিকানায়।",
         noticeEnabled: false,
         noticeText: "",
-        youtube: "",
-        facebook: "",
+        youtube: "https://www.youtube.com/@wasim-360",
+        facebook: "https://www.facebook.com/wasim360.s",
         telegram: "https://t.me/wasim360",
         contact: ""
       };
@@ -700,9 +693,7 @@
         else { bar.classList.remove("show"); bar.textContent = ""; }
         $("heroTagline").textContent = settings.tagline || DEFAULT_SETTINGS.tagline;
         $("heroSocials").innerHTML = socialsHTML("social-btn");
-        $("footSocials").innerHTML = ["youtube", "facebook", "telegram"].map((k) =>
-          settings[k] ? '<a href="' + esc(settings[k]) + '" target="_blank" rel="noopener" aria-label="' + k + '">' + ICONS[k] + "</a>" : ""
-        ).join("");
+        $("footSocials").innerHTML = socialsHTML("social-btn");
         $("footContact").textContent = settings.contact || "";
       }
 
@@ -1249,7 +1240,7 @@
       window.HubAnim = { refresh: function(){ setTimeout(animateIn, 30); } };
       if(hasGsap && !reduced){
         try{
-          gsap.from(".hero-badge,.site-title,.hero-owner,.hero-tagline,.socials,.search-row", { y:14, opacity:0, duration:.7, stagger:.06, ease:"power2.out", delay:.1 });
+          gsap.from(".hero-badge,.site-title,.hero-tagline,.socials,.search-row", { y:14, opacity:0, duration:.7, stagger:.06, ease:"power2.out", delay:.1 });
           document.querySelectorAll("[data-parallax]").forEach(function(el){
             var amt = parseFloat(el.getAttribute("data-parallax"))||12;
             if(window.ScrollTrigger){
