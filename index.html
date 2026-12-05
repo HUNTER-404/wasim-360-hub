@@ -322,7 +322,7 @@
       .float-car{ display:inline-block; animation:carBob 3s ease-in-out infinite; }
       @keyframes carBob{ 0%,100%{ transform:translateY(0) } 50%{ transform:translateY(-6px) } }
       /* ===== Responsive sizing: phone layout on phones, full layout on PC ===== */
-      #adminLogin.admin-card, #adminDenied.admin-card{ max-width:460px; margin-left:auto; margin-right:auto; }
+      #adminLogin.admin-card, #adminDenied.admin-card, #adminVerifying.admin-card{ max-width:460px; margin-left:auto; margin-right:auto; }
       .top-controls{ flex-wrap:wrap; }
       .icon-btn{ width:44px; height:44px; }
       @media (max-width:560px){
@@ -437,12 +437,18 @@
           </form>
         </div>
 
+        <!-- Verifying (redirect sign-in result still being processed) -->
+        <div id="adminVerifying" class="admin-card hidden">
+          <h2>লগইন যাচাই হচ্ছে…</h2>
+          <p class="hint">এক মুহূর্ত অপেক্ষা করুন — Google লগইনের ফলাফল যাচাই করা হচ্ছে।</p>
+        </div>
+
         <!-- Not authorized -->
         <div id="adminDenied" class="admin-card hidden">
           <h2>⚠️ অনুমতি নেই</h2>
           <p class="hint" id="deniedText">এই অ্যাকাউন্ট দিয়ে অ্যাডমিন প্যানেল খোলা যাবে না। শুধুমাত্র অ্যাডমিন Gmail দিয়ে লগইন করুন।</p>
           <div class="form-actions">
-            <button class="btn ghost" id="deniedLogout" type="button">লগআউট করে আবার চেষ্টা করুন</button>
+            <button class="btn ghost" id="deniedLogout" type="button">অন্য অ্যাকাউন্ট দিয়ে আবার চেষ্টা করুন</button>
           </div>
         </div>
 
@@ -670,6 +676,7 @@
       let catsLoaded = false;
       let currentUser = null;
       let isAdmin = false;
+      let redirectPending = false; /* true while a Google redirect sign-in result is still being processed */
       let adminItemCatId = "";
       let seedPreviewUsed = false;
 
@@ -919,21 +926,28 @@
           const hash = location.hash || "";
           if (hash.startsWith("#cat/")) renderCatView(decodeURIComponent(hash.slice(5)));
         }, () => {});
-        /* Complete a Google redirect sign-in (mobile fallback) and surface its error */
+        /* Returning from a Google redirect sign-in? The page reloads without the
+           #admin hash — restore it, and hold the "লগইন যাচাই হচ্ছে…" state until
+           the redirect result settles, so a successful sign-in is never flashed
+           back to the plain login form. */
+        try {
+          if (sessionStorage.getItem("wasim360-glogin") === "1") {
+            sessionStorage.removeItem("wasim360-glogin");
+            redirectPending = true;
+            if (location.hash !== "#admin") location.hash = "#admin";
+            setTimeout(() => { if (redirectPending) { redirectPending = false; renderAdminAuth(); } }, 9000);
+          }
+        } catch (e) {}
+        /* Complete a Google redirect sign-in (fallback flow) and surface its error */
         if (auth.getRedirectResult) {
-          auth.getRedirectResult().catch((e) => {
+          auth.getRedirectResult().then(() => {
+            if (redirectPending) { redirectPending = false; renderAdminAuth(); }
+          }).catch((e) => {
+            redirectPending = false; renderAdminAuth();
             const el = $("loginError");
             if (el && e) el.textContent = googleErrorText(e);
           });
         }
-        /* After a redirect sign-in the page reloads without the #admin hash —
-           restore it so the owner lands back on the panel. */
-        try {
-          if (sessionStorage.getItem("wasim360-glogin") === "1") {
-            sessionStorage.removeItem("wasim360-glogin");
-            if (location.hash !== "#admin") location.hash = "#admin";
-          }
-        } catch (e) {}
         auth.onAuthStateChanged((user) => {
           currentUser = user;
           isAdmin = !!user && (user.email || "").toLowerCase() === ADMIN_EMAIL;
@@ -955,11 +969,21 @@
 
       /* ================= Admin: auth ================= */
       function renderAdminAuth() {
-        const login = $("adminLogin"), denied = $("adminDenied"), panel = $("adminPanel");
-        if (!currentUser) { login.classList.remove("hidden"); denied.classList.add("hidden"); panel.classList.add("hidden"); return; }
+        const login = $("adminLogin"), denied = $("adminDenied"), panel = $("adminPanel"), verifying = $("adminVerifying");
+        if (!currentUser) {
+          denied.classList.add("hidden"); panel.classList.add("hidden");
+          /* While a redirect sign-in result is still being processed, never flash
+             the plain login form — show the verifying state instead. */
+          if (redirectPending) { login.classList.add("hidden"); verifying.classList.remove("hidden"); }
+          else { verifying.classList.add("hidden"); login.classList.remove("hidden"); }
+          return;
+        }
+        verifying.classList.add("hidden");
         if (!isAdmin) {
+          /* Signed in with a non-admin account: stay on this screen and say exactly
+             which email is signed in — never silently bounce back to the login form. */
           login.classList.add("hidden"); panel.classList.add("hidden"); denied.classList.remove("hidden");
-          $("deniedText").textContent = "“" + (currentUser.email || "") + "” দিয়ে লগইন করা আছে — এই অ্যাকাউন্ট অ্যাডমিন নয়। শুধুমাত্র " + ADMIN_EMAIL + " দিয়ে লগইন করলেই প্যানেল খুলবে।";
+          $("deniedText").textContent = "তুমি লগইন আছো: " + (currentUser.email || "") + " — কিন্তু অ্যাডমিন প্যানেল শুধু " + ADMIN_EMAIL + " দিয়ে খুলবে।";
           return;
         }
         login.classList.add("hidden"); denied.classList.add("hidden"); panel.classList.remove("hidden");
@@ -973,29 +997,35 @@
         if (code === "auth/network-request-failed") return "নেটওয়ার্কে সমস্যা — ইন্টারনেট সংযোগ চেক করে আবার চেষ্টা করুন।";
         return "Google লগইন ব্যর্থ হয়েছে: " + ((e && (e.message || e.code)) || "আবার চেষ্টা করুন।");
       }
-      $("googleLoginBtn").addEventListener("click", () => {
-        if (!firebaseOK || !auth) { $("loginError").textContent = "সংযোগে সমস্যা — একটু পরে আবার চেষ্টা করুন।"; return; }
-        $("loginError").textContent = "";
-        const btn = $("googleLoginBtn"); btn.disabled = true;
+      /* Google sign-in: popup is the primary flow on ALL devices (Android Chrome
+         supports popups; the redirect flow loses its result in some in-app
+         browsers, which looked like a login loop). Redirect is only a fallback
+         when the popup is blocked / unsupported / closed by the environment.
+         showErr(msg) reports errors; onSettled() runs when the popup attempt ends. */
+      function startGoogleLogin(showErr, onSettled) {
+        if (!firebaseOK || !auth) { showErr("সংযোগে সমস্যা — একটু পরে আবার চেষ্টা করুন।"); if (onSettled) onSettled(); return; }
         const provider = new firebase.auth.GoogleAuthProvider();
         provider.setCustomParameters({ prompt: "select_account" });
         const goRedirect = () => {
           try { sessionStorage.setItem("wasim360-glogin", "1"); } catch (e) {}
-          $("loginError").textContent = "Google-এ নিয়ে যাওয়া হচ্ছে…";
-          auth.signInWithRedirect(provider).catch((e2) => { btn.disabled = false; $("loginError").textContent = googleErrorText(e2); });
+          showErr("Google-এ নিয়ে যাওয়া হচ্ছে…");
+          auth.signInWithRedirect(provider).catch((e2) => { showErr(googleErrorText(e2)); if (onSettled) onSettled(); });
         };
-        /* Phones / touch devices go straight to the full-page redirect flow —
-           popups are unreliable in mobile browsers and in-app webviews. */
-        const isMobile = (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || window.innerWidth < 820;
-        if (isMobile) { goRedirect(); return; }
-        /* Desktop: popup first (fast), redirect as fallback when blocked. */
-        auth.signInWithPopup(provider).then(() => { btn.disabled = false; }).catch((e) => {
+        auth.signInWithPopup(provider).then(() => { if (onSettled) onSettled(); }).catch((e) => {
           const code = (e && e.code) || "";
           const needsRedirect = code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment" || code === "auth/web-storage-unsupported" || code === "auth/internal-error";
           if (needsRedirect) { goRedirect(); return; }
-          btn.disabled = false;
-          $("loginError").textContent = googleErrorText(e);
+          showErr(googleErrorText(e));
+          if (onSettled) onSettled();
         });
+      }
+      $("googleLoginBtn").addEventListener("click", () => {
+        $("loginError").textContent = "";
+        const btn = $("googleLoginBtn"); btn.disabled = true;
+        startGoogleLogin(
+          (msg) => { $("loginError").textContent = msg; },
+          () => { btn.disabled = false; }
+        );
       });
       $("emailLoginForm").addEventListener("submit", (e) => {
         e.preventDefault();
@@ -1005,7 +1035,15 @@
           .catch((err) => { $("loginError").textContent = "লগইন ব্যর্থ হয়েছে — ইমেইল/পাসওয়ার্ড মিলিয়ে আবার চেষ্টা করুন। (" + (err.code || "") + ")"; });
       });
       $("adminLogout").addEventListener("click", () => auth && auth.signOut());
-      $("deniedLogout").addEventListener("click", () => auth && auth.signOut());
+      /* Denied screen: sign out the wrong account, then immediately restart
+         Google sign-in so the owner can pick the admin account. */
+      $("deniedLogout").addEventListener("click", () => {
+        if (!auth) return;
+        const btn = $("deniedLogout"); btn.disabled = true;
+        auth.signOut()
+          .then(() => startGoogleLogin((msg) => toast(msg), () => { btn.disabled = false; }))
+          .catch(() => { btn.disabled = false; });
+      });
 
       /* Tabs */
       document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => {
@@ -1385,21 +1423,21 @@
     </script>
 
     <script>
-    /* ================= Welcome audio — plays once per session ================= */
+    /* ============ Welcome audio — plays ONCE per page load (every visit / refresh) ============ */
     (function(){
       "use strict";
       var audio = document.getElementById("welcomeAudio");
       var btn = document.getElementById("welcomeAudioBtn");
       var ico = document.getElementById("welcomeAudioIco");
       if(!audio || !btn || !ico) return;
-      var FLAG = "wasim360-welcome-played";
       var SVG_ON = '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/>';
       var SVG_REPLAY = '<path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>';
+      /* playedOnce is per-load in-memory state only — no storage restriction,
+         so every fresh page load (and every refresh) tries to play it again. */
       var playedOnce = false, dead = false, autoDone = false, wantPlay = false;
       var fallbackArmed = false, triedAltSrc = false;
-      try{ playedOnce = sessionStorage.getItem(FLAG) === "1"; }catch(e){}
       try{ audio.volume = 0.8; }catch(e){}
-      audio.loop = false;
+      audio.loop = false; /* welcome message: play once in full, never loop */
 
       function isAdminView(){ return (location.hash || "") === "#admin"; }
       function setState(state){
@@ -1440,7 +1478,6 @@
       }
       function onPlaying(){
         playedOnce = true;
-        try{ sessionStorage.setItem(FLAG, "1"); }catch(e){}
         disarmFallback();
         setState("playing");
       }
