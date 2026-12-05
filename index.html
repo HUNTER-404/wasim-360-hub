@@ -157,8 +157,10 @@
       .empty .big{ font-size:2.4rem; display:block; margin-bottom:8px; }
       .loading{ text-align:center; color:var(--faint); padding:40px 0; }
 
-      footer{ margin-top:56px; border-top:1px solid var(--card-border); padding:26px 0 8px; text-align:center; color:var(--faint); font-size:.92rem; }
-      footer a.admin-link{ color:var(--muted); font-weight:600; text-decoration:none; padding:8px 10px; display:inline-block; min-height:36px; }
+      footer{ margin-top:56px; border-top:1px solid var(--card-border); padding:30px 0 10px; text-align:center; color:var(--faint); font-size:.92rem; }
+      .foot-title{ font-family:"Baloo Da 2",sans-serif; font-size:1.05rem; font-weight:700; color:var(--text); margin:0 0 4px; }
+      .foot-sub{ color:var(--faint); font-size:.88rem; margin:0 0 16px; line-height:1.6; }
+      footer .socials{ margin-top:0; }
 
       /* Modal */
       .modal-overlay{ position:fixed; inset:0; background:rgba(4,2,18,.72); backdrop-filter:blur(6px);
@@ -348,7 +350,6 @@
           <h1 class="site-title">WASIM <span class="accent">360</span> Hub</h1>
           <p class="hero-tagline" id="heroTagline"></p>
           <div id="lottieHero" aria-hidden="true"><span class="lottie-fallback">▶️</span></div>
-          <div class="socials" id="heroSocials"></div>
         </header>
 
         <div class="search-row">
@@ -383,9 +384,10 @@
         </main>
 
         <footer>
-          <div class="socials" id="footSocials" style="margin-top:0;"></div>
-          <div id="footContact" style="margin-top:12px;"></div>
-          <div style="margin-top:8px;"><a class="admin-link" href="#admin">অ্যাডমিন প্যানেল</a></div>
+          <p class="foot-title">আমাদের সাথে যুক্ত থাকুন</p>
+          <p class="foot-sub">নতুন অ্যাপ, ভিডিও আর আপডেট সবার আগে পেতে ফলো করুন</p>
+          <div class="socials" id="footSocials"></div>
+          <div id="footContact" style="margin-top:14px;"></div>
         </footer>
       </div>
     </div>
@@ -708,7 +710,6 @@
         if (settings.noticeEnabled && settings.noticeText) { bar.textContent = settings.noticeText; bar.classList.add("show"); }
         else { bar.classList.remove("show"); bar.textContent = ""; }
         $("heroTagline").textContent = settings.tagline || DEFAULT_SETTINGS.tagline;
-        $("heroSocials").innerHTML = socialsHTML("social-btn");
         $("footSocials").innerHTML = socialsHTML("social-btn");
         $("footContact").textContent = settings.contact || "";
       }
@@ -728,7 +729,7 @@
         $("catTotal").textContent = cats.length ? bn(cats.length) + "টি ক্যাটাগরি" : "";
         if (!catsLoaded) { grid.innerHTML = '<div class="loading">লোড হচ্ছে…</div>'; return; }
         if (!cats.length) {
-          grid.innerHTML = '<div class="empty"><span class="big">🗂️</span>এখনো কোনো ক্যাটাগরি যোগ করা হয়নি।<br/>অ্যাডমিন প্যানেল থেকে প্রথম ক্যাটাগরি যোগ করুন।</div>';
+          grid.innerHTML = '<div class="empty"><span class="big">🗂️</span>এখনো কোনো ক্যাটাগরি যোগ করা হয়নি।<br/>শীঘ্রই নতুন ক্যাটাগরি আসছে — আবার এসে দেখুন।</div>';
           return;
         }
         grid.innerHTML = '<div class="cat-grid">' + cats.map((c) => {
@@ -901,6 +902,13 @@
           const hash = location.hash || "";
           if (hash.startsWith("#cat/")) renderCatView(decodeURIComponent(hash.slice(5)));
         }, () => {});
+        /* Complete a Google redirect sign-in (mobile fallback) and surface its error */
+        if (auth.getRedirectResult) {
+          auth.getRedirectResult().catch((e) => {
+            const el = $("loginError");
+            if (el && e) el.textContent = googleErrorText(e);
+          });
+        }
         auth.onAuthStateChanged((user) => {
           currentUser = user;
           isAdmin = !!user && (user.email || "").toLowerCase() === ADMIN_EMAIL;
@@ -933,11 +941,32 @@
         $("adminUserEmail").textContent = currentUser.email || "";
         renderAdminCats(); renderItemCatOptions(); renderAdminItems(); fillSettingsForm();
       }
+      function googleErrorText(e) {
+        const code = (e && e.code) || "";
+        if (code === "auth/unauthorized-domain") return "Google লগইন ব্যর্থ হয়েছে: এই ওয়েবসাইটের ডোমেইনটি Firebase-এর Authorized domains-এ যোগ করা নেই। Firebase Console → Authentication → Settings → Authorized domains-এ এই সাইটের ডোমেইনটি যোগ করলেই Google লগইন চালু হবে। ততক্ষণ নিচে ইমেইল + পাসওয়ার্ড দিয়ে লগইন করুন।";
+        if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return "Google লগইনের উইন্ডোটি বন্ধ হয়ে গেছে — আবার বাটনে চাপ দিয়ে চেষ্টা করুন।";
+        if (code === "auth/network-request-failed") return "নেটওয়ার্কে সমস্যা — ইন্টারনেট সংযোগ চেক করে আবার চেষ্টা করুন।";
+        return "Google লগইন ব্যর্থ হয়েছে: " + ((e && (e.message || e.code)) || "আবার চেষ্টা করুন।");
+      }
       $("googleLoginBtn").addEventListener("click", () => {
-        if (!firebaseOK) { $("loginError").textContent = "সংযোগে সমস্যা — একটু পরে আবার চেষ্টা করুন।"; return; }
+        if (!firebaseOK || !auth) { $("loginError").textContent = "সংযোগে সমস্যা — একটু পরে আবার চেষ্টা করুন।"; return; }
+        $("loginError").textContent = "";
+        const btn = $("googleLoginBtn"); btn.disabled = true;
         const provider = new firebase.auth.GoogleAuthProvider();
         provider.setCustomParameters({ prompt: "select_account" });
-        auth.signInWithPopup(provider).catch((e) => { $("loginError").textContent = "Google লগইন ব্যর্থ হয়েছে: " + (e.message || e.code || ""); });
+        /* Popup first (fast on desktop); on phones / in-app browsers popups are
+           often blocked, so fall back to a full-page redirect sign-in. */
+        auth.signInWithPopup(provider).then(() => { btn.disabled = false; }).catch((e) => {
+          const code = (e && e.code) || "";
+          const needsRedirect = code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment" || code === "auth/web-storage-unsupported" || code === "auth/internal-error";
+          if (needsRedirect) {
+            $("loginError").textContent = "Google-এ নিয়ে যাওয়া হচ্ছে…";
+            auth.signInWithRedirect(provider).catch((e2) => { btn.disabled = false; $("loginError").textContent = googleErrorText(e2); });
+            return;
+          }
+          btn.disabled = false;
+          $("loginError").textContent = googleErrorText(e);
+        });
       });
       $("emailLoginForm").addEventListener("submit", (e) => {
         e.preventDefault();
