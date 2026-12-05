@@ -98,7 +98,12 @@
       .cat-cover{ height:104px; display:flex; align-items:center; justify-content:center; font-size:2.6rem;
         background:linear-gradient(135deg, rgba(67,56,202,.28), rgba(15,118,110,.18)); position:relative; overflow:hidden; }
       .cat-cover img.cover-img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
-      .cat-body{ padding:14px 16px 16px; }
+      .cat-icon-chip{ position:absolute; top:72px; left:16px; width:60px; height:60px; border-radius:16px; z-index:2;
+        border:2px solid rgba(255,255,255,.22); box-shadow:0 10px 22px rgba(0,0,0,.38); }
+      img.cat-icon-chip{ object-fit:cover; display:block; background:rgba(255,255,255,.08); }
+      span.cat-icon-chip{ display:flex; align-items:center; justify-content:center; font-size:1.75rem; line-height:1;
+        background:linear-gradient(135deg, rgba(67,56,202,.55), rgba(15,118,110,.4)); }
+      .cat-body{ padding:42px 16px 16px; }
       .cat-body h3{ margin:0 0 4px; font-size:1.12rem; font-weight:700; font-family:"Baloo Da 2",sans-serif; }
       .cat-body p{ margin:0; color:var(--muted); font-size:.9rem; line-height:1.55; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
       .cat-count{ display:inline-block; margin-top:10px; font-size:.8rem; font-weight:600; color:#a5b4fc;
@@ -925,15 +930,21 @@
         $("footContact").textContent = settings.contact || "";
       }
 
-      function catCoverHTML(c) {
-        const iconIsUrl = !!(c.icon && isUrl(c.icon));
-        const emoji = c.icon && !iconIsUrl ? c.icon : "📂";
-        /* Full banner: cover image first, else the icon image fills the whole banner; emoji only when neither is an image link. */
-        const banner = c.coverUrl && isUrl(c.coverUrl) ? c.coverUrl : iconIsUrl ? c.icon : "";
-        if (!banner) return '<div class="cat-cover"><span>' + esc(emoji) + "</span></div>";
-        const fb = banner !== c.icon && iconIsUrl ? ' data-fb="' + esc(c.icon) + '"' : "";
-        return '<div class="cat-cover"><img class="cover-img" src="' + esc(banner) + '" alt="" loading="lazy"' + fb +
-          ' onerror="if(this.dataset.fb){var u=this.dataset.fb;this.removeAttribute(\'data-fb\');this.src=u;}else{this.outerHTML=\'<span aria-hidden=&quot;true&quot;>' + esc(emoji) + '</span>\'}" /></div>';
+      function catBannerHTML(c) {
+        /* Banner is BIG only for the cover image, full-bleed. No cover → plain gradient, nothing blown up in it. */
+        if (c.coverUrl && isUrl(c.coverUrl)) {
+          return '<div class="cat-cover"><img class="cover-img" src="' + esc(c.coverUrl) + '" alt="" loading="lazy" onerror="this.remove()" /></div>';
+        }
+        return '<div class="cat-cover"></div>';
+      }
+
+      function catIconHTML(c) {
+        /* Icon stays SMALL in its own spot overlapping the banner's bottom-left corner — never stretched across the banner. */
+        if (c.icon && isUrl(c.icon)) {
+          return '<img class="cat-icon-chip" src="' + esc(c.icon) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<span class=&quot;cat-icon-chip&quot; aria-hidden=&quot;true&quot;>📂</span>\'" />';
+        }
+        const emoji = c.icon ? c.icon : "📂";
+        return '<span class="cat-icon-chip" aria-hidden="true">' + esc(emoji) + "</span>";
       }
 
       function renderCategories() {
@@ -947,7 +958,7 @@
         }
         grid.innerHTML = '<div class="cat-grid">' + cats.map((c) => {
           const n = c._real ? itemsOf(c.id).length : 0;
-          return '<button class="cat-card" type="button" data-cat="' + esc(c.id) + '">' + catCoverHTML(c) +
+          return '<button class="cat-card" type="button" data-cat="' + esc(c.id) + '">' + catBannerHTML(c) + catIconHTML(c) +
             '<div class="cat-body"><h3>' + esc(c.name) + "</h3>" +
             (c.description ? "<p>" + esc(c.description) + "</p>" : "") +
             '<span class="cat-count">' + bn(n) + "টি আইটেম</span></div></button>";
