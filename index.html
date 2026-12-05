@@ -523,7 +523,7 @@
                     <div class="img-preview" id="prev-cf-cover"></div>
                   </div>
                 </div>
-                <p class="hint">ছবি আপলোডের দরকার নেই — যেকোনো ছবির লিংক (URL) বসালেই হবে। আইকনে ছবির লিংক দিলে ইমোজির বদলে সেই ছবি দেখাবে।</p>
+                <p class="hint">ছবি আপলোডের দরকার নেই — যেকোনো ছবির লিংক (URL) বসালেই হবে। আইকনে ছবির লিংক দিলে ইমোজির বদলে সেই ছবি দেখাবে। প্রায় সব ধরনের লিংকই চলবে — সিস্টেম নিজে ঠিক করে নেবে।</p>
                 <div class="form-actions">
                   <button class="btn" type="submit" id="catSaveBtn">ক্যাটাগরি যোগ করুন</button>
                   <button class="btn ghost hidden" type="button" id="catCancelEdit">বাতিল</button>
@@ -825,6 +825,94 @@
         return "https://raw.githubusercontent.com/" + m[1] + "/" + m[2] + "/" + m[3];
       }
 
+      /* Convert well-known share / page links into direct image URLs:
+         - Google Drive share links → uc?export=view&id=<ID>
+         - Dropbox share links → raw=1
+         - Imgur page links → i.imgur.com/<id>.jpg
+         - OneDrive links are left as-is (the proxy fallback often resolves them).
+         Anything else passes through unchanged (after the GitHub rewrite). */
+      function convertKnownHost(u) {
+        u = ghToRaw(String(u || "").trim());
+        if (!u) return u;
+        let m;
+        /* Google Drive */
+        if (/drive\.google\.com/i.test(u)) {
+          m = u.match(/drive\.google\.com\/file\/d\/([^/?#&]+)/i);
+          if (!m) m = u.match(/[?&]id=([^&#]+)/i);
+          if (m && m[1]) return "https://drive.google.com/uc?export=view&id=" + m[1];
+          return u;
+        }
+        /* Dropbox */
+        if (/(^|\.)dropbox\.com\//i.test(u) || /^https?:\/\/dropbox\.com\//i.test(u)) {
+          if (/[?&]raw=1(&|#|$)/i.test(u)) return u;
+          if (/[?&]dl=0(&|#|$)/i.test(u)) return u.replace(/([?&])dl=0(?=&|#|$)/i, "$1raw=1");
+          if (/[?&]dl=1(&|#|$)/i.test(u)) return u.replace(/([?&])dl=1(?=&|#|$)/i, "$1raw=1");
+          if (/dropbox\.com\/(s|scl)\//i.test(u)) {
+            return u + (u.indexOf("?") === -1 ? "?raw=1" : "&raw=1");
+          }
+          return u;
+        }
+        /* Imgur page link: imgur.com/<id> with no extension, not an album/gallery */
+        m = u.match(/^https?:\/\/(?:www\.|m\.)?imgur\.com\/([A-Za-z0-9]{5,10})(?:[?#].*)?$/i);
+        if (m) return "https://i.imgur.com/" + m[1] + ".jpg";
+        return u;
+      }
+      function isConvertiblePageLink(u) {
+        return /drive\.google\.com\/(file\/d\/|open\?|uc\?)/i.test(u) ||
+          /dropbox\.com\/(s|scl)\//i.test(u) ||
+          /^https?:\/\/(?:www\.|m\.)?imgur\.com\/[A-Za-z0-9]{5,10}(?:[?#].*)?$/i.test(u);
+      }
+
+      /* ===== Universal image fallback via images.weserv.nl proxy =====
+         Step 1: retry the failed image through the weserv proxy (fixes
+         hotlink protection, CORS-hostile hosts, Drive/OneDrive quirks).
+         Step 2: if the proxy also fails, apply the graceful fallback for
+         that slot (emoji chip / placeholder / hide / remove), as before.
+         Guarded by data-proxy-tried so it never loops. */
+      function weservUrl(url) {
+        try {
+          const u = new URL(url);
+          const hostPath = u.host + u.pathname + (u.search || "");
+          const val = (u.protocol === "https:" ? "ssl:" + hostPath : hostPath);
+          return "https://images.weserv.nl/?url=" + encodeURIComponent(val);
+        } catch (e) { return null; }
+      }
+      function imgFallback(img) {
+        if (!img) return;
+        if (!img.dataset.proxyTried) {
+          const cur = img.getAttribute("src") || img.src || "";
+          if (cur && /^https?:\/\//i.test(cur) && cur.indexOf("images.weserv.nl") === -1) {
+            const px = weservUrl(cur);
+            if (px) {
+              img.dataset.proxyTried = "1";
+              img.src = px;
+              return;
+            }
+          }
+          img.dataset.proxyTried = "1";
+        }
+        /* Step 2 — graceful fallback, matching each slot's previous behaviour */
+        if (img.classList && img.classList.contains("cat-icon-chip")) {
+          img.outerHTML = '<span class="cat-icon-chip" aria-hidden="true">📂</span>'; return;
+        }
+        if (img.classList && img.classList.contains("app-logo")) {
+          img.outerHTML = '<div class="app-logo-fallback">📱</div>'; return;
+        }
+        if (img.classList && img.classList.contains("thumb-sm")) {
+          const em = img.getAttribute("data-fb-emoji") || "🖼️";
+          img.outerHTML = '<div class="thumb-sm-emoji">' + em + "</div>"; return;
+        }
+        if (img.id === "popupImg" || (img.classList && img.classList.contains("popup-img"))) {
+          img.style.display = "none"; return;
+        }
+        if (img.parentNode && img.parentNode.classList && img.parentNode.classList.contains("img-preview")) {
+          const box = img.parentNode;
+          box.innerHTML = '<div class="pv-err">⚠️ ' + IMG_LOAD_HINT + "</div>"; return;
+        }
+        img.remove();
+      }
+      window.imgFallback = imgFallback;
+
       /* Pull the real image URL out of whatever the admin pasted: a BBCode
          [img]…[/img], an <img> embed tag, a markdown image, or any text that
          contains a direct image URL. The content of an [img]…[/img] tag is
@@ -841,7 +929,7 @@
         if (m) {
           const inner = m[1].trim();
           const innerUrl = inner.match(/https?:\/\/[^\s"'<>\]]+/i);
-          if (innerUrl) return ghToRaw(innerUrl[0].replace(/[)\].,;]+$/, ""));
+          if (innerUrl) return convertKnownHost(innerUrl[0].replace(/[)\].,;]+$/, ""));
           return inner;
         }
         m = s.match(/!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/i);
@@ -851,9 +939,9 @@
         const urls = s.match(/https?:\/\/[^\s"'<>\]]+/gi) || [];
         for (const u of urls) {
           const clean = u.replace(/[)\].,;]+$/, "");
-          if (/\.(png|jpe?g|webp|gif)(\?[^\s]*)?(#[^\s]*)?$/i.test(clean) || /^https?:\/\/(i\.ibb\.co(\.com)?|i\.imgur\.com|i\.postimg\.cc)\//i.test(clean)) return ghToRaw(clean);
+          if (/\.(png|jpe?g|webp|gif)(\?[^\s]*)?(#[^\s]*)?$/i.test(clean) || /^https?:\/\/(i\.ibb\.co(\.com)?|i\.imgur\.com|i\.postimg\.cc)\//i.test(clean) || isConvertiblePageLink(clean)) return convertKnownHost(clean);
         }
-        return ghToRaw(s);
+        return convertKnownHost(s);
       }
 
       const IMG_LOAD_HINT = "ছবি লোড হচ্ছে না — এটা পেজের লিংক হতে পারে। ছবির সরাসরি (raw/direct) লিংক দাও — ImgBB হলে 'Embed codes' → BBCode full linked, GitHub হলে blob লিংক দিলেই সিস্টেম নিজে raw করে নেবে।";
@@ -863,14 +951,25 @@
         const url = extractImageUrl(input.value);
         if (!url || !isUrl(url)) { box.innerHTML = ""; return; }
         box.innerHTML = '<span class="pv-loading">ছবি যাচাই হচ্ছে…</span>';
-        const probe = new Image();
-        probe.onload = () => {
+        const showOk = (src) => {
           box.innerHTML = "";
           const im = document.createElement("img");
-          im.src = url; im.alt = "";
+          im.alt = "";
+          im.onerror = () => imgFallback(im);
+          im.src = src;
           box.appendChild(im);
         };
-        probe.onerror = () => { box.innerHTML = '<div class="pv-err">⚠️ ' + IMG_LOAD_HINT + "</div>"; };
+        const probe = new Image();
+        probe.onload = () => showOk(url);
+        probe.onerror = () => {
+          /* Direct load failed — retry through the weserv proxy before warning */
+          const px = weservUrl(url);
+          if (!px) { box.innerHTML = '<div class="pv-err">⚠️ ' + IMG_LOAD_HINT + "</div>"; return; }
+          const probe2 = new Image();
+          probe2.onload = () => showOk(px);
+          probe2.onerror = () => { box.innerHTML = '<div class="pv-err">⚠️ ' + IMG_LOAD_HINT + "</div>"; };
+          probe2.src = px;
+        };
         probe.src = url;
       }
       function attachImgPreview(inputId, boxId) {
@@ -946,7 +1045,7 @@
       function catBannerHTML(c) {
         /* Banner is BIG only for the cover image, full-bleed. No cover → plain gradient, nothing blown up in it. */
         if (c.coverUrl && isUrl(c.coverUrl)) {
-          return '<div class="cat-cover"><img class="cover-img" src="' + esc(c.coverUrl) + '" alt="" loading="lazy" onerror="this.remove()" /></div>';
+          return '<div class="cat-cover"><img class="cover-img" src="' + esc(convertKnownHost(extractImageUrl(c.coverUrl))) + '" alt="" loading="lazy" onerror="imgFallback(this)" /></div>';
         }
         return '<div class="cat-cover"></div>';
       }
@@ -954,7 +1053,7 @@
       function catIconHTML(c) {
         /* Icon stays SMALL in its own spot overlapping the banner's bottom-left corner — never stretched across the banner. */
         if (c.icon && isUrl(c.icon)) {
-          return '<img class="cat-icon-chip" src="' + esc(c.icon) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<span class=&quot;cat-icon-chip&quot; aria-hidden=&quot;true&quot;>📂</span>\'" />';
+          return '<img class="cat-icon-chip" src="' + esc(convertKnownHost(extractImageUrl(c.icon))) + '" alt="" loading="lazy" onerror="imgFallback(this)" />';
         }
         const emoji = c.icon ? c.icon : "📂";
         return '<span class="cat-icon-chip" aria-hidden="true">' + esc(emoji) + "</span>";
@@ -991,7 +1090,7 @@
         if (it.type === "video") {
           const id = ytId(it.youtubeUrl || "");
           const media = id
-            ? '<div class="video-thumb" data-yt="' + id + '"><img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy" /><div class="play"><span>' + ICONS.play + "</span></div></div>"
+            ? '<div class="video-thumb" data-yt="' + id + '"><img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy" onerror="imgFallback(this)" /><div class="play"><span>' + ICONS.play + "</span></div></div>"
             : "";
           return '<article class="item-card">' + media + '<div class="item-pad">' + chips +
             "<h3>" + esc(it.title) + "</h3>" +
@@ -1001,7 +1100,7 @@
         }
         if (it.type === "app") {
           const logo = it.logoUrl && isUrl(it.logoUrl)
-            ? '<img class="app-logo" src="' + esc(it.logoUrl) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<div class=&quot;app-logo-fallback&quot;>📱</div>\'" />'
+            ? '<img class="app-logo" src="' + esc(convertKnownHost(extractImageUrl(it.logoUrl))) + '" alt="" loading="lazy" onerror="imgFallback(this)" />'
             : '<div class="app-logo-fallback">📱</div>';
           return '<article class="item-card"><div class="item-pad">' +
             '<div class="app-top">' + logo + '<div style="min-width:0;"><h3>' + esc(it.title) + "</h3>" + chips + "</div></div>" +
@@ -1012,7 +1111,7 @@
         }
         /* method */
         return '<article class="item-card">' +
-          (it.imageUrl && isUrl(it.imageUrl) ? '<img class="method-img" src="' + esc(it.imageUrl) + '" alt="" loading="lazy" onerror="this.remove()" />' : "") +
+          (it.imageUrl && isUrl(it.imageUrl) ? '<img class="method-img" src="' + esc(convertKnownHost(extractImageUrl(it.imageUrl))) + '" alt="" loading="lazy" onerror="imgFallback(this)" />' : "") +
           '<div class="item-pad">' + chips + "<h3>" + esc(it.title) + "</h3>" +
           (it.body ? '<p class="item-desc clamp">' + esc(it.body) + "</p>" : "") +
           '<button class="more-link" type="button" data-detail="' + esc(it.id) + '">পুরো মেথড পড়ুন →</button>' +
@@ -1064,7 +1163,7 @@
         $("modalTitle").textContent = it.title || "";
         let h = "";
         if (it.type === "app") {
-          if (it.logoUrl && isUrl(it.logoUrl)) h += '<img class="m-logo" src="' + esc(it.logoUrl) + '" alt="" onerror="this.remove()" />';
+          if (it.logoUrl && isUrl(it.logoUrl)) h += '<img class="m-logo" src="' + esc(convertKnownHost(extractImageUrl(it.logoUrl))) + '" alt="" onerror="imgFallback(this)" />';
           h += '<div class="meta-chips" style="margin-bottom:12px;"><span class="chip type">অ্যাপ</span>' +
             (it.version ? '<span class="chip">' + esc(it.version) + "</span>" : "") +
             (it.size ? '<span class="chip">' + esc(it.size) + "</span>" : "") + "</div>";
@@ -1075,7 +1174,7 @@
           if (id) h += '<iframe class="video-frame" style="border-radius:14px; margin-bottom:14px;" src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0" title="YouTube video" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
           if (it.description) h += '<p class="body">' + esc(it.description) + "</p>";
         } else {
-          if (it.imageUrl && isUrl(it.imageUrl)) h += '<img class="m-img" src="' + esc(it.imageUrl) + '" alt="" onerror="this.remove()" />';
+          if (it.imageUrl && isUrl(it.imageUrl)) h += '<img class="m-img" src="' + esc(convertKnownHost(extractImageUrl(it.imageUrl))) + '" alt="" onerror="imgFallback(this)" />';
           if (it.body) h += '<p class="body">' + esc(it.body) + "</p>";
           if (it.buttonUrl) h += '<a class="btn block" href="' + esc(it.buttonUrl) + '" target="_blank" rel="noopener" style="margin-top:16px;">' + esc(it.buttonText || "লিংক খুলুন") + "</a>";
         }
@@ -1097,7 +1196,8 @@
         const url = extractImageUrl(settings.popupImage || "");
         if (url && isUrl(url)) {
           img.style.display = "block";
-          img.onerror = () => { img.style.display = "none"; };
+          delete img.dataset.proxyTried;
+          img.onerror = () => imgFallback(img);
           img.src = url;
         } else { img.style.display = "none"; img.removeAttribute("src"); }
         $("popupTitle").textContent = settings.popupTitle || "";
@@ -1344,7 +1444,7 @@
         if (!categories.length) { list.innerHTML = '<p class="hint" style="margin:0;">কোনো ক্যাটাগরি নেই। উপরের ফর্ম থেকে যোগ করুন।</p>'; return; }
         list.innerHTML = categories.map((c, idx) => {
           const thumb = c.icon && isUrl(c.icon)
-            ? '<img class="thumb-sm" src="' + esc(c.icon) + '" alt="" onerror="this.outerHTML=\'<div class=&quot;thumb-sm-emoji&quot;>🖼️</div>\'" />'
+            ? '<img class="thumb-sm" data-fb-emoji="🖼️" src="' + esc(convertKnownHost(extractImageUrl(c.icon))) + '" alt="" onerror="imgFallback(this)" />'
             : '<div class="thumb-sm-emoji">' + esc(c.icon || "📂") + "</div>";
           return '<div class="admin-row">' + thumb +
             '<div class="grow"><div class="t">' + esc(c.name) + '</div><div class="s">' + bn(itemsOf(c.id).length) + "টি আইটেম</div></div>" +
@@ -1446,8 +1546,8 @@
         if (!mine.length) { list.innerHTML = '<p class="hint" style="margin:0;">এই ক্যাটাগরিতে এখনো আইটেম নেই। উপরের ফর্ম থেকে যোগ করুন।</p>'; return; }
         list.innerHTML = mine.map((it, idx) => {
           let thumb = '<div class="thumb-sm-emoji">' + (it.type === "app" ? "📱" : it.type === "video" ? "🎬" : "🧩") + "</div>";
-          if (it.type === "app" && it.logoUrl && isUrl(it.logoUrl)) thumb = '<img class="thumb-sm" src="' + esc(it.logoUrl) + '" alt="" onerror="this.outerHTML=\'<div class=&quot;thumb-sm-emoji&quot;>📱</div>\'" />';
-          if (it.type === "video" && ytId(it.youtubeUrl || "")) thumb = '<img class="thumb-sm" src="https://i.ytimg.com/vi/' + ytId(it.youtubeUrl) + '/default.jpg" alt="" onerror="this.outerHTML=\'<div class=&quot;thumb-sm-emoji&quot;>🎬</div>\'" />';
+          if (it.type === "app" && it.logoUrl && isUrl(it.logoUrl)) thumb = '<img class="thumb-sm" data-fb-emoji="📱" src="' + esc(convertKnownHost(extractImageUrl(it.logoUrl))) + '" alt="" onerror="imgFallback(this)" />';
+          if (it.type === "video" && ytId(it.youtubeUrl || "")) thumb = '<img class="thumb-sm" data-fb-emoji="🎬" src="https://i.ytimg.com/vi/' + ytId(it.youtubeUrl) + '/default.jpg" alt="" onerror="imgFallback(this)" />';
           return '<div class="admin-row">' + thumb +
             '<div class="grow"><div class="t">' + esc(it.title) + '</div><div class="s">' + typeLabel(it.type) + "</div></div>" +
             '<button class="icon-btn" type="button" data-imove="-1" data-id="' + it.id + '" ' + (idx === 0 ? "disabled style='opacity:.35'" : "") + ' aria-label="উপরে">↑</button>' +
