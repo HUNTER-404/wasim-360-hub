@@ -813,6 +813,18 @@
         clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2600);
       }
 
+      /* A GitHub blob (or /raw/) page link serves an HTML page, not the image
+         file itself — rewrite it to the raw file URL:
+         github.com/<owner>/<repo>/blob/<branch>/<path…>
+           → raw.githubusercontent.com/<owner>/<repo>/<branch>/<path…>
+         Already-raw raw.githubusercontent.com URLs (and anything else) pass
+         through unchanged; query strings are dropped. */
+      function ghToRaw(u) {
+        const m = String(u).match(/^https?:\/\/github\.com\/([^/?#]+)\/([^/?#]+)\/(?:blob|raw)\/([^?#]+?)(?:[?#].*)?$/i);
+        if (!m) return u;
+        return "https://raw.githubusercontent.com/" + m[1] + "/" + m[2] + "/" + m[3];
+      }
+
       /* Pull the real image URL out of whatever the admin pasted: a BBCode
          [img]…[/img], an <img> embed tag, a markdown image, or any text that
          contains a direct image URL. The content of an [img]…[/img] tag is
@@ -820,7 +832,8 @@
          other host), and any URL ending in an image extension (.png/.jpg/
          .jpeg/.webp/.gif) is accepted whatever its host is. A bare page
          link such as https://ibb.co.com/xxxx has no direct URL inside, so
-         it is returned unchanged — the live preview then warns about it. */
+         it is returned unchanged — the live preview then warns about it.
+         GitHub blob/raw page links are rewritten to raw file URLs. */
       function extractImageUrl(raw) {
         if (!raw) return "";
         let s = String(raw).trim();
@@ -828,7 +841,7 @@
         if (m) {
           const inner = m[1].trim();
           const innerUrl = inner.match(/https?:\/\/[^\s"'<>\]]+/i);
-          if (innerUrl) return innerUrl[0].replace(/[)\].,;]+$/, "");
+          if (innerUrl) return ghToRaw(innerUrl[0].replace(/[)\].,;]+$/, ""));
           return inner;
         }
         m = s.match(/!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/i);
@@ -838,12 +851,12 @@
         const urls = s.match(/https?:\/\/[^\s"'<>\]]+/gi) || [];
         for (const u of urls) {
           const clean = u.replace(/[)\].,;]+$/, "");
-          if (/\.(png|jpe?g|webp|gif)(\?[^\s]*)?(#[^\s]*)?$/i.test(clean) || /^https?:\/\/(i\.ibb\.co(\.com)?|i\.imgur\.com|i\.postimg\.cc)\//i.test(clean)) return clean;
+          if (/\.(png|jpe?g|webp|gif)(\?[^\s]*)?(#[^\s]*)?$/i.test(clean) || /^https?:\/\/(i\.ibb\.co(\.com)?|i\.imgur\.com|i\.postimg\.cc)\//i.test(clean)) return ghToRaw(clean);
         }
-        return s;
+        return ghToRaw(s);
       }
 
-      const IMG_LOAD_HINT = "ছবি লোড হচ্ছে না — এটা পেজের লিংক হতে পারে। ImgBB-তে ছবির নিচে 'Embed codes' → 'Direct link' (i.ibb.co দিয়ে শুরু) কপি করে এখানে দাও।";
+      const IMG_LOAD_HINT = "ছবি লোড হচ্ছে না — এটা পেজের লিংক হতে পারে। ছবির সরাসরি (raw/direct) লিংক দাও — ImgBB হলে 'Embed codes' → BBCode full linked, GitHub হলে blob লিংক দিলেই সিস্টেম নিজে raw করে নেবে।";
       function updateImgPreview(inputId, boxId) {
         const input = $(inputId), box = $(boxId);
         if (!input || !box) return;
