@@ -233,6 +233,34 @@
       .divider::before,.divider::after{ content:""; flex:1; height:1px; background:var(--card-border); }
       .hidden{ display:none !important; }
 
+      /* Image field live preview (admin) */
+      .img-preview{ margin-top:8px; }
+      .img-preview:empty{ display:none; }
+      .img-preview img{ width:76px; height:76px; object-fit:cover; border-radius:12px; border:1px solid var(--card-border); display:block; background:rgba(255,255,255,.06); }
+      .img-preview .pv-err{ color:#fb7185; font-size:.86rem; line-height:1.6; margin-top:6px; max-width:520px; }
+      .img-preview .pv-loading{ color:var(--faint); font-size:.85rem; }
+
+      /* ===== Site popup (admin-controlled, premium 3D glass) ===== */
+      .popup-overlay{ position:fixed; inset:0; z-index:80; display:none; align-items:center; justify-content:center; padding:18px;
+        background:rgba(3,4,12,.66); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); perspective:1100px; }
+      .popup-overlay.open{ display:flex; }
+      .popup-card{ position:relative; width:100%; max-width:430px; max-height:88vh; overflow-y:auto; border-radius:24px; padding-bottom:24px;
+        background:linear-gradient(160deg, rgba(30,32,52,.92), rgba(14,16,28,.94) 55%, rgba(10,11,20,.96));
+        border:1px solid rgba(255,255,255,.22); color:#f4f5fa;
+        box-shadow:0 2px 6px rgba(0,0,0,.35), 0 18px 34px rgba(0,0,0,.42), 0 42px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.28);
+        transform-style:preserve-3d; animation:popupIn .65s cubic-bezier(.22,1.25,.36,1) both; }
+      @keyframes popupIn{ 0%{ opacity:0; transform:rotateX(14deg) translateY(46px) scale(.92); } 100%{ opacity:1; transform:rotateX(0deg) translateY(0) scale(1); } }
+      .popup-card::before{ content:""; position:absolute; inset:0; border-radius:24px; pointer-events:none;
+        background:radial-gradient(420px 200px at 18% -10%, rgba(129,140,248,.35), transparent 60%); }
+      .popup-img{ width:100%; max-height:230px; object-fit:cover; display:block; position:relative; }
+      .popup-body{ padding:20px 22px 0; position:relative; }
+      .popup-body h3{ margin:0 0 8px; font-family:"Baloo Da 2",sans-serif; font-size:1.5rem; line-height:1.3; }
+      .popup-body p{ margin:0; color:#d6d9e4; line-height:1.7; white-space:pre-wrap; font-size:.98rem; }
+      .popup-cta{ margin:18px 22px 0; position:relative; }
+      .popup-close{ position:absolute; top:12px; right:12px; z-index:2; width:40px; height:40px; border-radius:50%;
+        border:1px solid rgba(255,255,255,.3); background:rgba(10,10,20,.55); color:#fff; font-size:1.1rem; cursor:pointer; line-height:1; }
+      .popup-close:hover{ background:rgba(225,29,72,.75); }
+
       /* ===== Professional Cinematic Background ===== */
       :root{ --sky-accent:#6366f1; --aurora-1:rgba(99,102,241,.14); --aurora-2:rgba(20,184,166,.07); --aurora-3:rgba(76,29,149,.12); --grid-line:rgba(255,255,255,.028); --vignette:rgba(0,0,0,.42); }
       body{ transition:background 1s ease,color .8s ease; overflow-x:hidden; position:relative; }
@@ -466,6 +494,7 @@
             <button class="tab-btn active" data-tab="cats" type="button">ক্যাটাগরি</button>
             <button class="tab-btn" data-tab="items" type="button">আইটেম</button>
             <button class="tab-btn" data-tab="settings" type="button">সেটিংস</button>
+            <button class="tab-btn" data-tab="popup" type="button">📣 পপআপ</button>
           </div>
 
           <!-- Categories tab -->
@@ -482,10 +511,12 @@
                   <div>
                     <label class="f" for="cf-icon">আইকন (ইমোজি বা ছবির লিংক)</label>
                     <input class="in" id="cf-icon" placeholder="📱 অথবা https://…/icon.png" />
+                    <div class="img-preview" id="prev-cf-icon"></div>
                   </div>
                   <div>
                     <label class="f" for="cf-cover">কভার ছবির লিংক (ঐচ্ছিক)</label>
                     <input class="in" id="cf-cover" placeholder="https://…/cover.jpg" />
+                    <div class="img-preview" id="prev-cf-cover"></div>
                   </div>
                 </div>
                 <p class="hint">ছবি আপলোডের দরকার নেই — যেকোনো ছবির লিংক (URL) বসালেই হবে। আইকনে ছবির লিংক দিলে ইমোজির বদলে সেই ছবি দেখাবে।</p>
@@ -524,6 +555,7 @@
                 <div class="type-fields" data-type="app">
                   <label class="f" for="if-logo">অ্যাপের লোগো — ছবির লিংক</label>
                   <input class="in" id="if-logo" placeholder="https://…/logo.png" />
+                  <div class="img-preview" id="prev-if-logo"></div>
                   <label class="f" for="if-desc">বিবরণ</label>
                   <textarea class="in" id="if-desc" placeholder="অ্যাপটা কী কাজে লাগে, ফিচারগুলো কী কী…"></textarea>
                   <label class="f" for="if-download">ডাউনলোড লিংক *</label>
@@ -553,6 +585,7 @@
                 <div class="type-fields hidden" data-type="method">
                   <label class="f" for="if-mimg">ছবির লিংক (ঐচ্ছিক)</label>
                   <input class="in" id="if-mimg" placeholder="https://…/image.jpg" />
+                  <div class="img-preview" id="prev-if-mimg"></div>
                   <label class="f" for="if-body">মেথডের বিস্তারিত লেখা</label>
                   <textarea class="in" id="if-body" style="min-height:140px;" placeholder="ধাপে ধাপে পুরো মেথডটা লিখুন…"></textarea>
                   <div class="row2">
@@ -605,6 +638,68 @@
               </form>
             </div>
           </section>
+
+          <!-- Popup tab -->
+          <section id="tab-popup" class="hidden">
+            <div class="admin-card">
+              <h3>📣 সাইট পপআপ</h3>
+              <p class="hint">ভিজিটর সাইটে ঢুকলে এই পপআপটা দেখাবে। ছবি, লেখা, বাটন — আর কখন, কতক্ষণ ও কতবার দেখাবে, সব এখান থেকে ঠিক করা যাবে।</p>
+              <form id="popupForm">
+                <div class="switch-row">
+                  <label><input type="checkbox" id="pf-enabled" /> পপআপ চালু রাখুন (মেইনটেন্যান্স / ঘোষণা মোড)</label>
+                </div>
+                <label class="f" for="pf-title">পপআপের টাইটেল</label>
+                <input class="in" id="pf-title" placeholder="যেমন: 🎉 নতুন অ্যাপ এসেছে!" />
+                <label class="f" for="pf-message">বিস্তারিত লেখা</label>
+                <textarea class="in" id="pf-message" placeholder="পপআপে যা জানাতে চান, বিস্তারিত লিখুন…"></textarea>
+                <label class="f" for="pf-image">ছবির লিংক (ঐচ্ছিক)</label>
+                <input class="in" id="pf-image" placeholder="https://i.ibb.co/…/image.png" />
+                <div class="img-preview" id="prev-pf-image"></div>
+                <p class="hint">ImgBB-র পেজের লিংক (ibb.co/…) দিলে ছবি আসবে না — ছবির আসল 'Direct link' (i.ibb.co দিয়ে শুরু) দিতে হবে। BBCode বা Embed কোড পেস্ট করলেও সিস্টেম নিজে আসল লিংকটা বের করে নেবে।</p>
+                <div class="row2">
+                  <div>
+                    <label class="f" for="pf-btntext">বাটনের লেখা (ঐচ্ছিক)</label>
+                    <input class="in" id="pf-btntext" placeholder="যেমন: এখনই দেখুন" />
+                  </div>
+                  <div>
+                    <label class="f" for="pf-btnlink">বাটনের লিংক (ঐচ্ছিক)</label>
+                    <input class="in" id="pf-btnlink" placeholder="https://…" />
+                  </div>
+                </div>
+                <div class="row2">
+                  <div>
+                    <label class="f" for="pf-delay">কত সেকেন্ড পরে দেখাবে</label>
+                    <input class="in" id="pf-delay" type="number" min="0" max="600" step="1" value="2" />
+                  </div>
+                  <div>
+                    <label class="f" for="pf-freq">কতবার দেখাবে</label>
+                    <select class="in" id="pf-freq">
+                      <option value="every">প্রতিবার ঢুকলে</option>
+                      <option value="session">প্রতি সেশনে একবার</option>
+                    </select>
+                  </div>
+                </div>
+                <label class="f">কতক্ষণ দেখাবে</label>
+                <div class="row2">
+                  <div>
+                    <input class="in" id="pf-durnum" type="number" min="0" max="9999" step="1" value="30" aria-label="সময়কালের সংখ্যা" />
+                  </div>
+                  <div>
+                    <select class="in" id="pf-durunit" aria-label="সময়কালের একক">
+                      <option value="sec">সেকেন্ড</option>
+                      <option value="min">মিনিট</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="switch-row">
+                  <label><input type="checkbox" id="pf-forever" /> সব সময় দেখান (ভিজিটর নিজে বন্ধ না করা পর্যন্ত)</label>
+                </div>
+                <div class="form-actions">
+                  <button class="btn" type="submit">পপআপ সেভ করুন</button>
+                </div>
+              </form>
+            </div>
+          </section>
         </div>
       </div>
     </div>
@@ -628,6 +723,21 @@
         <div class="form-actions">
           <button class="btn danger" id="confirmYes" type="button">হ্যাঁ, মুছে ফেলুন</button>
           <button class="btn ghost" id="confirmNo" type="button">বাতিল</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Site popup (admin-controlled) -->
+    <div class="popup-overlay" id="sitePopup" role="dialog" aria-modal="true" aria-label="ঘোষণা">
+      <div class="popup-card">
+        <button class="popup-close" id="popupClose" type="button" aria-label="বন্ধ করুন">✕</button>
+        <img class="popup-img" id="popupImg" alt="" style="display:none;" />
+        <div class="popup-body">
+          <h3 id="popupTitle"></h3>
+          <p id="popupMsg"></p>
+        </div>
+        <div class="popup-cta">
+          <a class="btn block" id="popupBtn" href="#" target="_blank" rel="noopener" style="display:none;"></a>
         </div>
       </div>
     </div>
@@ -659,7 +769,16 @@
         youtube: "https://www.youtube.com/@wasim-360",
         facebook: "https://www.facebook.com/wasim360.s",
         telegram: "https://t.me/wasim360",
-        contact: ""
+        contact: "",
+        popupEnabled: false,
+        popupTitle: "",
+        popupMessage: "",
+        popupImage: "",
+        popupButtonText: "",
+        popupButtonUrl: "",
+        popupDelaySec: 2,
+        popupDurationSec: 0,
+        popupFreq: "every"
       };
       const SEED_CATEGORIES = [
         { name: "অ্যাপস", icon: "📱", description: "সব দরকারি অ্যাপ এক জায়গায় — লোগো, বিবরণ আর সরাসরি ডাউনলোড লিংকসহ।", order: 0 },
@@ -688,6 +807,68 @@
       function toast(msg) {
         const t = $("toast"); t.textContent = msg; t.classList.add("show");
         clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2600);
+      }
+
+      /* Pull the real image URL out of whatever the admin pasted: a BBCode
+         [img]…[/img], an <img> embed tag, a markdown image, or any text that
+         contains a direct image URL (i.ibb.co / i.imgur.com / i.postimg.cc,
+         or any URL ending in an image extension). A bare page link such as
+         https://ibb.co.com/xxxx has no direct URL inside, so it is returned
+         unchanged — the live preview then warns about it. */
+      function extractImageUrl(raw) {
+        if (!raw) return "";
+        let s = String(raw).trim();
+        let m = s.match(/\[img\]([\s\S]+?)\[\/img\]/i);
+        if (m) s = m[1].trim();
+        m = s.match(/!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/i);
+        if (m) s = m[1].trim();
+        m = s.match(/<img[^>]+src\s*=\s*["']([^"']+)["']/i);
+        if (m) s = m[1].trim();
+        const urls = s.match(/https?:\/\/[^\s"'<>\]]+/gi) || [];
+        for (const u of urls) {
+          const clean = u.replace(/[)\].,;]+$/, "");
+          if (/\.(png|jpe?g|webp|gif)(\?[^\s]*)?$/i.test(clean) || /^https?:\/\/(i\.ibb\.co|i\.imgur\.com|i\.postimg\.cc)\//i.test(clean)) return clean;
+        }
+        return s;
+      }
+
+      const IMG_LOAD_HINT = "ছবি লোড হচ্ছে না — এটা পেজের লিংক হতে পারে। ImgBB-তে ছবির নিচে 'Embed codes' → 'Direct link' (i.ibb.co দিয়ে শুরু) কপি করে এখানে দাও।";
+      function updateImgPreview(inputId, boxId) {
+        const input = $(inputId), box = $(boxId);
+        if (!input || !box) return;
+        const url = extractImageUrl(input.value);
+        if (!url || !isUrl(url)) { box.innerHTML = ""; return; }
+        box.innerHTML = '<span class="pv-loading">ছবি যাচাই হচ্ছে…</span>';
+        const probe = new Image();
+        probe.onload = () => {
+          box.innerHTML = "";
+          const im = document.createElement("img");
+          im.src = url; im.alt = "";
+          box.appendChild(im);
+        };
+        probe.onerror = () => { box.innerHTML = '<div class="pv-err">⚠️ ' + IMG_LOAD_HINT + "</div>"; };
+        probe.src = url;
+      }
+      function attachImgPreview(inputId, boxId) {
+        const input = $(inputId);
+        if (!input) return;
+        input.addEventListener("input", () => updateImgPreview(inputId, boxId));
+        input.addEventListener("paste", () => {
+          setTimeout(() => {
+            const ex = extractImageUrl(input.value);
+            if (ex && ex !== input.value.trim()) input.value = ex;
+            updateImgPreview(inputId, boxId);
+          }, 30);
+        });
+      }
+      /* On save: replace the field with the extracted direct URL and refresh its preview */
+      function normalizeImgField(inputId, boxId) {
+        const input = $(inputId);
+        if (!input) return "";
+        const ex = extractImageUrl(input.value);
+        if (ex !== input.value) input.value = ex;
+        updateImgPreview(inputId, boxId);
+        return ex;
       }
 
       function ytId(url) {
@@ -741,7 +922,7 @@
       function catCoverHTML(c) {
         let inner = "";
         if (c.coverUrl && isUrl(c.coverUrl)) inner += '<img class="cover-img" src="' + esc(c.coverUrl) + '" alt="" loading="lazy" onerror="this.remove()" />';
-        if (c.icon && isUrl(c.icon)) inner += '<img class="icon-img" src="' + esc(c.icon) + '" alt="" loading="lazy" onerror="this.remove()" />';
+        if (c.icon && isUrl(c.icon)) inner += '<img class="icon-img" src="' + esc(c.icon) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<span aria-hidden=&quot;true&quot;>🖼️</span>\'" />';
         else if (c.icon) inner += "<span>" + esc(c.icon) + "</span>";
         else inner += "<span>📂</span>";
         return '<div class="cat-cover">' + inner + "</div>";
@@ -872,13 +1053,60 @@
       $("modalClose").addEventListener("click", () => { $("itemModal").classList.remove("open"); $("modalBody").innerHTML = ""; });
       $("itemModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) { $("itemModal").classList.remove("open"); $("modalBody").innerHTML = ""; } });
 
+      /* ================= Site popup (public side) ================= */
+      let popupHideTimer = null, popupHandled = false;
+      function hidePopup() {
+        const ov = $("sitePopup");
+        if (ov) ov.classList.remove("open");
+        if (popupHideTimer) { clearTimeout(popupHideTimer); popupHideTimer = null; }
+      }
+      function showPopup() {
+        const img = $("popupImg");
+        const url = extractImageUrl(settings.popupImage || "");
+        if (url && isUrl(url)) {
+          img.style.display = "block";
+          img.onerror = () => { img.style.display = "none"; };
+          img.src = url;
+        } else { img.style.display = "none"; img.removeAttribute("src"); }
+        $("popupTitle").textContent = settings.popupTitle || "";
+        $("popupTitle").style.display = settings.popupTitle ? "" : "none";
+        $("popupMsg").textContent = settings.popupMessage || "";
+        $("popupMsg").style.display = settings.popupMessage ? "" : "none";
+        const btn = $("popupBtn");
+        if (settings.popupButtonUrl && isUrl(settings.popupButtonUrl)) {
+          btn.style.display = "";
+          btn.href = settings.popupButtonUrl;
+          btn.textContent = settings.popupButtonText || "খুলুন";
+        } else btn.style.display = "none";
+        $("sitePopup").classList.add("open");
+        try { sessionStorage.setItem("wasim360-popup-shown", "1"); } catch (e) {}
+        const dur = settings.popupDurationSec || 0;
+        if (dur > 0) popupHideTimer = setTimeout(hidePopup, dur * 1000);
+      }
+      function maybeSchedulePopup() {
+        if (popupHandled) return;
+        if (!settings.popupEnabled) return;
+        if ((location.hash || "") === "#admin") return;
+        if (!settings.popupTitle && !settings.popupMessage && !settings.popupImage) return;
+        if (settings.popupFreq === "session") {
+          try { if (sessionStorage.getItem("wasim360-popup-shown") === "1") { popupHandled = true; return; } } catch (e) {}
+        }
+        popupHandled = true;
+        const delay = Math.max(0, settings.popupDelaySec || 0) * 1000;
+        setTimeout(() => { if ((location.hash || "") !== "#admin") showPopup(); }, delay);
+      }
+      $("popupClose").addEventListener("click", hidePopup);
+      $("sitePopup").addEventListener("click", (e) => { if (e.target === e.currentTarget) hidePopup(); });
+      $("popupBtn").addEventListener("click", hidePopup);
+
       /* ================= Routing ================= */
       function route() {
         const hash = location.hash || "#home";
         const isAdminView = hash === "#admin";
         $("viewAdmin").classList.toggle("hidden", !isAdminView);
         $("viewHome").classList.toggle("hidden", isAdminView);
-        if (isAdminView) { renderAdminAuth(); window.scrollTo(0, 0); return; }
+        if (isAdminView) { hidePopup(); renderAdminAuth(); window.scrollTo(0, 0); return; }
+        maybeSchedulePopup();
         if (hash.startsWith("#cat/")) {
           const id = decodeURIComponent(hash.slice(5));
           $("homeMain").classList.add("hidden"); $("catView").classList.remove("hidden");
@@ -988,7 +1216,7 @@
         }
         login.classList.add("hidden"); denied.classList.add("hidden"); panel.classList.remove("hidden");
         $("adminUserEmail").textContent = currentUser.email || "";
-        renderAdminCats(); renderItemCatOptions(); renderAdminItems(); fillSettingsForm();
+        renderAdminCats(); renderItemCatOptions(); renderAdminItems(); fillSettingsForm(); fillPopupForm();
       }
       function googleErrorText(e) {
         const code = (e && e.code) || "";
@@ -1048,7 +1276,7 @@
       /* Tabs */
       document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach((x) => x.classList.toggle("active", x === b));
-        ["cats", "items", "settings"].forEach((t) => $("tab-" + t).classList.toggle("hidden", t !== b.getAttribute("data-tab")));
+        ["cats", "items", "settings", "popup"].forEach((t) => $("tab-" + t).classList.toggle("hidden", t !== b.getAttribute("data-tab")));
       }));
 
       /* ================= Admin: categories ================= */
@@ -1057,6 +1285,7 @@
         $("catFormTitle").textContent = "নতুন ক্যাটাগরি যোগ করুন";
         $("catSaveBtn").textContent = "ক্যাটাগরি যোগ করুন";
         $("catCancelEdit").classList.add("hidden");
+        updateImgPreview("cf-icon", "prev-cf-icon"); updateImgPreview("cf-cover", "prev-cf-cover");
       }
       $("catCancelEdit").addEventListener("click", resetCatForm);
       $("catForm").addEventListener("submit", (e) => {
@@ -1066,8 +1295,8 @@
         const data = {
           name: $("cf-name").value.trim(),
           description: $("cf-desc").value.trim(),
-          icon: $("cf-icon").value.trim(),
-          coverUrl: $("cf-cover").value.trim()
+          icon: normalizeImgField("cf-icon", "prev-cf-icon"),
+          coverUrl: normalizeImgField("cf-cover", "prev-cf-cover")
         };
         if (!data.name) return;
         const done = () => { toast(id ? "ক্যাটাগরি আপডেট হয়েছে ✓" : "ক্যাটাগরি যোগ হয়েছে ✓"); resetCatForm(); };
@@ -1083,7 +1312,7 @@
         if (!categories.length) { list.innerHTML = '<p class="hint" style="margin:0;">কোনো ক্যাটাগরি নেই। উপরের ফর্ম থেকে যোগ করুন।</p>'; return; }
         list.innerHTML = categories.map((c, idx) => {
           const thumb = c.icon && isUrl(c.icon)
-            ? '<img class="thumb-sm" src="' + esc(c.icon) + '" alt="" onerror="this.remove()" />'
+            ? '<img class="thumb-sm" src="' + esc(c.icon) + '" alt="" onerror="this.outerHTML=\'<div class=&quot;thumb-sm-emoji&quot;>🖼️</div>\'" />'
             : '<div class="thumb-sm-emoji">' + esc(c.icon || "📂") + "</div>";
           return '<div class="admin-row">' + thumb +
             '<div class="grow"><div class="t">' + esc(c.name) + '</div><div class="s">' + bn(itemsOf(c.id).length) + "টি আইটেম</div></div>" +
@@ -1096,6 +1325,7 @@
           const c = categories.find((x) => x.id === b.getAttribute("data-edit")); if (!c) return;
           $("cf-id").value = c.id; $("cf-name").value = c.name || ""; $("cf-desc").value = c.description || "";
           $("cf-icon").value = c.icon || ""; $("cf-cover").value = c.coverUrl || "";
+          updateImgPreview("cf-icon", "prev-cf-icon"); updateImgPreview("cf-cover", "prev-cf-cover");
           $("catFormTitle").textContent = "ক্যাটাগরি এডিট করুন"; $("catSaveBtn").textContent = "আপডেট করুন";
           $("catCancelEdit").classList.remove("hidden");
           $("catForm").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1145,6 +1375,7 @@
         $("itemFormTitle").textContent = "নতুন আইটেম যোগ করুন";
         $("itemSaveBtn").textContent = "আইটেম যোগ করুন";
         $("itemCancelEdit").classList.add("hidden");
+        updateImgPreview("if-logo", "prev-if-logo"); updateImgPreview("if-mimg", "prev-if-mimg");
       }
       $("itemCancelEdit").addEventListener("click", resetItemForm);
       $("itemForm").addEventListener("submit", (e) => {
@@ -1158,14 +1389,14 @@
           logoUrl: "", description: "", downloadUrl: "", version: "", size: "",
           youtubeUrl: "", imageUrl: "", body: "", buttonText: "", buttonUrl: "" };
         if (type === "app") {
-          data.logoUrl = $("if-logo").value.trim(); data.description = $("if-desc").value.trim();
+          data.logoUrl = normalizeImgField("if-logo", "prev-if-logo"); data.description = $("if-desc").value.trim();
           data.downloadUrl = $("if-download").value.trim(); data.version = $("if-version").value.trim(); data.size = $("if-size").value.trim();
           if (!data.downloadUrl) { toast("অ্যাপের ডাউনলোড লিংক দিন"); return; }
         } else if (type === "video") {
           data.youtubeUrl = $("if-yt").value.trim(); data.description = $("if-vdesc").value.trim();
           if (!ytId(data.youtubeUrl)) { toast("সঠিক YouTube লিংক দিন — লিংক থেকে ভিডিও আইডি পাওয়া যায়নি"); return; }
         } else {
-          data.imageUrl = $("if-mimg").value.trim(); data.body = $("if-body").value.trim();
+          data.imageUrl = normalizeImgField("if-mimg", "prev-if-mimg"); data.body = $("if-body").value.trim();
           data.buttonText = $("if-btntext").value.trim(); data.buttonUrl = $("if-btnlink").value.trim();
         }
         const id = $("if-id").value;
@@ -1183,8 +1414,8 @@
         if (!mine.length) { list.innerHTML = '<p class="hint" style="margin:0;">এই ক্যাটাগরিতে এখনো আইটেম নেই। উপরের ফর্ম থেকে যোগ করুন।</p>'; return; }
         list.innerHTML = mine.map((it, idx) => {
           let thumb = '<div class="thumb-sm-emoji">' + (it.type === "app" ? "📱" : it.type === "video" ? "🎬" : "🧩") + "</div>";
-          if (it.type === "app" && it.logoUrl && isUrl(it.logoUrl)) thumb = '<img class="thumb-sm" src="' + esc(it.logoUrl) + '" alt="" onerror="this.remove()" />';
-          if (it.type === "video" && ytId(it.youtubeUrl || "")) thumb = '<img class="thumb-sm" src="https://i.ytimg.com/vi/' + ytId(it.youtubeUrl) + '/default.jpg" alt="" onerror="this.remove()" />';
+          if (it.type === "app" && it.logoUrl && isUrl(it.logoUrl)) thumb = '<img class="thumb-sm" src="' + esc(it.logoUrl) + '" alt="" onerror="this.outerHTML=\'<div class=&quot;thumb-sm-emoji&quot;>📱</div>\'" />';
+          if (it.type === "video" && ytId(it.youtubeUrl || "")) thumb = '<img class="thumb-sm" src="https://i.ytimg.com/vi/' + ytId(it.youtubeUrl) + '/default.jpg" alt="" onerror="this.outerHTML=\'<div class=&quot;thumb-sm-emoji&quot;>🎬</div>\'" />';
           return '<div class="admin-row">' + thumb +
             '<div class="grow"><div class="t">' + esc(it.title) + '</div><div class="s">' + typeLabel(it.type) + "</div></div>" +
             '<button class="icon-btn" type="button" data-imove="-1" data-id="' + it.id + '" ' + (idx === 0 ? "disabled style='opacity:.35'" : "") + ' aria-label="উপরে">↑</button>' +
@@ -1200,6 +1431,7 @@
           $("if-yt").value = it.youtubeUrl || ""; $("if-vdesc").value = it.description || "";
           $("if-mimg").value = it.imageUrl || ""; $("if-body").value = it.body || "";
           $("if-btntext").value = it.buttonText || ""; $("if-btnlink").value = it.buttonUrl || "";
+          updateImgPreview("if-logo", "prev-if-logo"); updateImgPreview("if-mimg", "prev-if-mimg");
           syncTypeFields();
           $("itemFormTitle").textContent = "আইটেম এডিট করুন"; $("itemSaveBtn").textContent = "আপডেট করুন";
           $("itemCancelEdit").classList.remove("hidden");
@@ -1241,11 +1473,60 @@
           .catch((err) => toast("সেভ হয়নি: " + err.message));
       });
 
+      /* ================= Admin: popup ================= */
+      function syncDurInputs() {
+        const f = $("pf-forever").checked;
+        $("pf-durnum").disabled = f; $("pf-durunit").disabled = f;
+      }
+      $("pf-forever").addEventListener("change", syncDurInputs);
+      function fillPopupForm() {
+        if (!$("pf-enabled")) return;
+        $("pf-enabled").checked = !!settings.popupEnabled;
+        $("pf-title").value = settings.popupTitle || "";
+        $("pf-message").value = settings.popupMessage || "";
+        $("pf-image").value = settings.popupImage || "";
+        $("pf-btntext").value = settings.popupButtonText || "";
+        $("pf-btnlink").value = settings.popupButtonUrl || "";
+        $("pf-delay").value = settings.popupDelaySec != null ? settings.popupDelaySec : 2;
+        $("pf-freq").value = settings.popupFreq === "session" ? "session" : "every";
+        const dur = settings.popupDurationSec || 0;
+        $("pf-forever").checked = !dur;
+        if (dur && dur % 60 === 0) { $("pf-durnum").value = dur / 60; $("pf-durunit").value = "min"; }
+        else { $("pf-durnum").value = dur || 30; $("pf-durunit").value = "sec"; }
+        syncDurInputs();
+        updateImgPreview("pf-image", "prev-pf-image");
+      }
+      $("popupForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!isAdmin) return;
+        const forever = $("pf-forever").checked;
+        const num = Math.max(0, parseInt($("pf-durnum").value, 10) || 0);
+        const data = {
+          popupEnabled: $("pf-enabled").checked,
+          popupTitle: $("pf-title").value.trim(),
+          popupMessage: $("pf-message").value.trim(),
+          popupImage: normalizeImgField("pf-image", "prev-pf-image"),
+          popupButtonText: $("pf-btntext").value.trim(),
+          popupButtonUrl: $("pf-btnlink").value.trim(),
+          popupDelaySec: Math.max(0, parseInt($("pf-delay").value, 10) || 0),
+          popupDurationSec: forever ? 0 : ($("pf-durunit").value === "min" ? num * 60 : num),
+          popupFreq: $("pf-freq").value === "session" ? "session" : "every"
+        };
+        db.collection("hubSettings").doc("main").set(data, { merge: true })
+          .then(() => toast("পপআপ সেভ হয়েছে ✓ — সাইটে এখনই চালু"))
+          .catch((err) => toast("সেভ হয়নি: " + err.message));
+      });
+
       /* ================= Boot ================= */
       renderChrome();
       initFirebase();
       route();
       syncTypeFields();
+      attachImgPreview("cf-icon", "prev-cf-icon");
+      attachImgPreview("cf-cover", "prev-cf-cover");
+      attachImgPreview("if-logo", "prev-if-logo");
+      attachImgPreview("if-mimg", "prev-if-mimg");
+      attachImgPreview("pf-image", "prev-pf-image");
       /* If Firestore never answers (offline/blocked), stop showing the spinner */
       setTimeout(() => { if (!catsLoaded) { catsLoaded = true; renderCategories(); } }, 7000);
     </script>
