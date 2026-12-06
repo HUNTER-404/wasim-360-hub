@@ -380,6 +380,80 @@
         body::before{ animation:none !important; }
         #webglCanvas{ display:none; }
       }
+
+      /* ===== Next-level ambient background (layered aurora stage) ===== */
+      #bgFx{ position:fixed; inset:0; z-index:-3; overflow:hidden; pointer-events:none; }
+      #bgFx::before{ content:""; position:absolute; inset:0;
+        background:radial-gradient(920px 500px at 50% -10%, rgba(99,102,241,.17), transparent 62%); }
+      .aurora-ring{ position:absolute; width:130vmax; height:130vmax; left:50%; top:-78vmax; margin-left:-65vmax;
+        border-radius:50%; opacity:.9;
+        background:conic-gradient(from 0deg, transparent 0deg, rgba(99,102,241,.055) 42deg, transparent 96deg, rgba(20,184,166,.05) 168deg, transparent 222deg, rgba(124,58,237,.055) 302deg, transparent 344deg);
+        animation:ringSpin 110s linear infinite; will-change:transform; }
+      @keyframes ringSpin{ to{ transform:rotate(360deg); } }
+      .bg-orb{ position:absolute; border-radius:50%; filter:blur(72px); opacity:.5; will-change:transform; }
+      .bg-orb.o1{ width:540px; height:540px; left:-150px; top:-130px;
+        background:radial-gradient(circle at 35% 35%, rgba(99,102,241,.52), rgba(99,102,241,0) 70%); animation:orbA 27s ease-in-out infinite alternate; }
+      .bg-orb.o2{ width:470px; height:470px; right:-130px; top:14%;
+        background:radial-gradient(circle at 40% 40%, rgba(20,184,166,.34), rgba(20,184,166,0) 70%); animation:orbB 34s ease-in-out infinite alternate; }
+      .bg-orb.o3{ width:580px; height:580px; left:30%; bottom:-280px;
+        background:radial-gradient(circle at 40% 40%, rgba(124,58,237,.30), rgba(124,58,237,0) 70%); animation:orbC 40s ease-in-out infinite alternate; }
+      @keyframes orbA{ from{ transform:translate(0,0) scale(1); } to{ transform:translate(76px,54px) scale(1.13); } }
+      @keyframes orbB{ from{ transform:translate(0,0) scale(1.05); } to{ transform:translate(-64px,44px) scale(.94); } }
+      @keyframes orbC{ from{ transform:translate(0,0) scale(1); } to{ transform:translate(-52px,-38px) scale(1.1); } }
+      body[data-sky="day"] .bg-orb{ opacity:.30; }
+      body[data-sky="day"] .aurora-ring{ opacity:.5; }
+      body[data-sky="day"] #bgFx::before{ background:radial-gradient(920px 500px at 50% -10%, rgba(79,70,229,.10), transparent 62%); }
+      body[data-sky="sunset"] .bg-orb.o1{ background:radial-gradient(circle at 35% 35%, rgba(217,119,6,.46), rgba(217,119,6,0) 70%); }
+      body[data-sky="sunset"] .bg-orb.o3{ background:radial-gradient(circle at 40% 40%, rgba(190,24,93,.22), rgba(190,24,93,0) 70%); }
+
+      /* ===== Professional hero polish ===== */
+      .wrap{ max-width:1120px; }
+      .hero{ padding:58px 8px 24px; }
+      h1.site-title{ text-shadow:0 8px 44px rgba(99,102,241,.28); }
+      .hero-badge{ box-shadow:0 8px 24px rgba(0,0,0,.22); }
+      .hero-rule{ width:76px; height:4px; border-radius:99px; margin:16px auto 2px;
+        background:linear-gradient(90deg,#6366f1,#14b8a6); box-shadow:0 4px 18px rgba(99,102,241,.45); }
+      .hero-tagline{ margin-top:14px; }
+      .hero-cta{ display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:24px; }
+      .hero-cta .btn{ min-width:170px; }
+      .hero-cta .yt-ico{ width:19px; height:19px; fill:#ff4e45; flex:none; }
+      .btn.ghost svg{ fill:currentColor; }
+      .hero-stats{ display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin-top:26px; }
+      .hstat{ min-width:108px; padding:13px 20px 11px; border-radius:14px; text-align:center;
+        background:var(--card); border:1px solid var(--card-border); backdrop-filter:blur(12px);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 12px 28px rgba(0,0,0,.18); }
+      .hstat b{ display:block; font-family:"Baloo Da 2",sans-serif; font-size:1.45rem; line-height:1.1; font-weight:800; }
+      .hstat span{ color:var(--faint); font-size:.82rem; font-weight:600; }
+      .search-row{ margin-top:36px; }
+      #searchInput{ padding:15px 18px 15px 48px; box-shadow:0 16px 36px rgba(0,0,0,.26); }
+      #searchInput:focus{ box-shadow:0 0 0 3px rgba(99,102,241,.28), 0 16px 36px rgba(0,0,0,.26); }
+      .section-head h2{ position:relative; padding-left:15px; }
+      .section-head h2::before{ content:""; position:absolute; left:0; top:50%; transform:translateY(-50%);
+        width:4px; height:23px; border-radius:99px; background:linear-gradient(180deg,#6366f1,#14b8a6); }
+      #noticeBar{ background:linear-gradient(90deg,#312e81,#0f766e); color:#fff; border-bottom:none; }
+      .cat-card,.item-card{ box-shadow:inset 0 1px 0 rgba(255,255,255,.05); }
+      .cat-card:nth-child(3n+2) .cat-cover{ background:linear-gradient(135deg, rgba(13,148,136,.30), rgba(67,56,202,.15)); }
+      .cat-card:nth-child(3n) .cat-cover{ background:linear-gradient(135deg, rgba(124,58,237,.27), rgba(67,56,202,.14)); }
+      footer{ position:relative; }
+      footer::before{ content:""; position:absolute; top:-1px; left:0; right:0; height:1px;
+        background:linear-gradient(90deg, transparent, rgba(99,102,241,.55), rgba(20,184,166,.55), transparent); }
+
+      /* ===== Share buttons on item cards + detail modal ===== */
+      .card-actions{ display:flex; gap:10px; align-items:stretch; margin-top:auto; }
+      .card-actions .btn{ flex:1 1 auto; }
+      .card-actions .orig-link-btn{ margin-top:0; }
+      .share-btn{ display:inline-flex; align-items:center; justify-content:center; gap:7px; flex:none;
+        padding:10px 16px; min-height:48px; border-radius:12px; cursor:pointer;
+        border:1px solid var(--card-border); background:var(--card); color:var(--text);
+        font:inherit; font-weight:700; font-size:.95rem; backdrop-filter:blur(10px);
+        transition:border-color .18s ease, color .18s ease, transform .15s ease; -webkit-tap-highlight-color:transparent; }
+      .share-btn svg{ width:18px; height:18px; fill:currentColor; flex:none; }
+      .share-btn:hover{ border-color:var(--accent); color:#a5b4fc; }
+      .share-btn:active{ transform:scale(.97); }
+      body[data-sky="day"] .share-btn:hover{ color:#4338ca; }
+      @media (prefers-reduced-motion: reduce){
+        .aurora-ring,.bg-orb{ animation:none !important; }
+      }
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
@@ -387,6 +461,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js"></script>
   </head>
   <body data-sky="night">
+    <div id="bgFx" aria-hidden="true"><span class="aurora-ring"></span><span class="bg-orb o1"></span><span class="bg-orb o2"></span><span class="bg-orb o3"></span></div>
     <div id="preloader" role="status" aria-label="লোড হচ্ছে"><div class="pl-logo">WASIM <span>360</span> Hub</div><div class="pl-bar"><i></i></div><div class="pl-sub">লোড হচ্ছে… <span class="float-car">🚗</span></div></div>
     <div id="noticeBar"></div>
     <audio id="welcomeAudio" src="assets/intro.mp3" preload="auto" style="display:none;"></audio>
@@ -404,8 +479,18 @@
           <div class="stars" id="starsBox" aria-hidden="true"></div>
           <span class="hero-badge"><span class="dot"></span> WASIM 360-এর অফিসিয়াল হাব</span>
           <h1 class="site-title">WASIM <span class="accent">360</span> Hub</h1>
+          <div class="hero-rule" aria-hidden="true"></div>
           <p class="hero-tagline" id="heroTagline"></p>
           <div id="lottieHero" aria-hidden="true"><span class="lottie-fallback">▶️</span></div>
+          <div class="hero-cta">
+            <a class="btn" href="#catsSection">ক্যাটাগরি দেখুন</a>
+            <a class="btn ghost" id="heroYtBtn" href="https://www.youtube.com/@wasim-360" target="_blank" rel="noopener"><svg class="yt-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7.2s-.22-1.56-.9-2.24c-.86-.9-1.82-.9-2.26-.96C16.7 3.75 12 3.75 12 3.75s-4.7 0-7.84.25c-.44.06-1.4.06-2.26.96C1.22 5.64 1 7.2 1 7.2S.75 9.03.75 10.87v1.71c0 1.84.25 3.67.25 3.67s.22 1.56.9 2.24c.86.9 1.99.87 2.5 1 1.8.17 7.6.25 7.6.25s4.71-.01 7.85-.26c.44-.06 1.4-.06 2.26-.96.68-.68.9-2.24.9-2.24s.25-1.83.25-3.67v-1.71c0-1.84-.25-3.67-.25-3.67zM9.8 15.02V8.4l6.27 3.32z"/></svg><span>YouTube চ্যানেল</span></a>
+          </div>
+          <div class="hero-stats" id="heroStats">
+            <div class="hstat"><b id="hsCats">–</b><span>ক্যাটাগরি</span></div>
+            <div class="hstat"><b id="hsItems">–</b><span>মোট আইটেম</span></div>
+            <div class="hstat"><b id="hsVideos">–</b><span>ভিডিও টিউটোরিয়াল</span></div>
+          </div>
         </header>
 
         <div class="search-row">
@@ -1069,6 +1154,7 @@
         facebook: '<svg viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.5-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.45 2.89h-2.33v6.99A10 10 0 0 0 22 12z"/></svg>',
         telegram: '<svg viewBox="0 0 24 24"><path d="M21.9 4.6c.24-1.1-.77-1.9-1.8-1.46L2.6 9.9c-1.12.46-1.07 1.97.07 2.36l4.34 1.42 1.7 5.3c.3.94 1.42 1.2 2.14.53l2.6-2.42 4.5 3.32c.85.63 2.07.2 2.32-.82l1.63-15zM8.42 13.1l9.9-6.24c.23-.14.44.05.26.22l-8.35 7.55-.32 3.28z"/></svg>',
         download: '<svg viewBox="0 0 24 24"><path d="M12 3v10.6l3.6-3.6L17 11.4l-5 5-5-5 1.4-1.4L11 13.6V3h1zm-7 15h14v3H5z" transform="translate(0,-1)"/></svg>',
+        share: '<svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>',
         play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
         search: ""
       };
@@ -1088,6 +1174,58 @@
         $("heroTagline").textContent = settings.tagline || DEFAULT_SETTINGS.tagline;
         $("footSocials").innerHTML = socialsHTML("social-btn");
         $("footContact").textContent = settings.contact || "";
+        const hyb = $("heroYtBtn");
+        if (hyb) { if (settings.youtube) { hyb.href = settings.youtube; hyb.style.display = ""; } else hyb.style.display = "none"; }
+      }
+
+      /* ================= Share an item (video / app / method) =================
+         Shares the ITEM's own link (the video's URL, the app's download link,
+         the method's button link) with its title — via the device share sheet
+         when available, otherwise copies the link + title to the clipboard. */
+      function itemShareUrl(it) {
+        if (!it) return "";
+        if (it.type === "video") return getVideoUrl(it);
+        if (it.type === "app") return it.downloadUrl || "";
+        return it.buttonUrl || "";
+      }
+      function fallbackCopyText(text, done) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select();
+          document.execCommand("copy"); ta.remove(); done();
+        } catch (e) { toast("শেয়ার করা যাচ্ছে না — লিংকটি হাতে কপি করুন"); }
+      }
+      function copyShareText(payload) {
+        const done = () => toast("কপি হয়েছে ✓ — এখন যাকে খুশি পেস্ট করে পাঠিয়ে দিন");
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(payload).then(done).catch(() => fallbackCopyText(payload, done));
+        } else fallbackCopyText(payload, done);
+      }
+      function shareItem(it) {
+        if (!it) return;
+        const url = itemShareUrl(it);
+        const text = (it.title || "") + " — WASIM 360 Hub থেকে";
+        if (navigator.share) {
+          const data = { title: it.title || "WASIM 360 Hub", text: text };
+          if (url) data.url = url;
+          try { const p = navigator.share(data); if (p && p.catch) p.catch(() => {}); }
+          catch (e) { copyShareText(url ? text + "\n" + url : text); }
+        } else {
+          copyShareText(url ? text + "\n" + url : text);
+        }
+      }
+      function shareBtnHTML(it) {
+        return '<button class="share-btn" type="button" data-share="' + esc(it.id) + '" aria-label="শেয়ার করুন">' + ICONS.share + "<span>শেয়ার</span></button>";
+      }
+
+      /* Hero stats — real counts from the loaded data */
+      function updateHeroStats() {
+        const c = $("hsCats"), i2 = $("hsItems"), v = $("hsVideos");
+        if (!c || !i2 || !v) return;
+        c.textContent = bn(displayCategories().length);
+        i2.textContent = bn(items.length);
+        v.textContent = bn(items.filter((x) => x.type === "video").length);
       }
 
       function catBannerHTML(c) {
@@ -1110,6 +1248,7 @@
       function renderCategories() {
         const grid = $("catGrid");
         const cats = displayCategories();
+        updateHeroStats();
         $("catTotal").textContent = cats.length ? bn(cats.length) + "টি ক্যাটাগরি" : "";
         if (!catsLoaded) { grid.innerHTML = '<div class="loading">লোড হচ্ছে…</div>'; return; }
         if (!cats.length) {
@@ -1130,6 +1269,7 @@
       function typeLabel(t) { return t === "app" ? "অ্যাপ" : t === "video" ? "ভিডিও" : "মেথড"; }
 
       function itemCardHTML(it, showCat) {
+        const shareBtn = shareBtnHTML(it);
         const catName = showCat ? (displayCategories().find((c) => c.id === it.categoryId) || {}).name : "";
         const chips = '<div class="meta-chips"><span class="chip type">' + typeLabel(it.type) + "</span>" +
           (catName ? '<span class="chip">' + esc(catName) + "</span>" : "") +
@@ -1149,13 +1289,13 @@
             media = '<div class="video-thumb' + (thumb ? "" : " no-thumb") + '" data-vplay="link" data-vid-item="' + esc(it.id) + '" role="button" tabindex="0" aria-label="ভিডিওর বিস্তারিত দেখুন">' + (thumb ? '<img src="' + esc(thumb) + '" alt="" loading="lazy" onerror="imgFallback(this)" />' : "") + '<div class="play"><span>' + ICONS.play + "</span></div>" + (thumb ? "" : '<span class="thumb-label">▶ ভিডিও দেখুন</span>') + "</div>";
           }
           const origBtn = vUrl
-            ? '<a class="btn ghost block orig-link-btn" href="' + esc(vUrl) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' + (id ? "🔗 YouTube-এ দেখুন" : "🔗 আসল লিংক") + "</a>"
+            ? '<a class="btn ghost orig-link-btn" href="' + esc(vUrl) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' + (id ? "🔗 YouTube-এ দেখুন" : "🔗 আসল লিংক") + "</a>"
             : "";
           return '<article class="item-card">' + media + '<div class="item-pad">' + chips +
             "<h3>" + esc(it.title) + "</h3>" +
             (it.description ? '<p class="item-desc clamp">' + esc(it.description) + "</p>" : "") +
             (it.description && it.description.length > 140 ? '<button class="more-link" type="button" data-detail="' + esc(it.id) + '">বিস্তারিত পড়ুন →</button>' : "") +
-            origBtn +
+            '<div class="card-actions">' + origBtn + shareBtn + "</div>" +
             "</div></article>";
         }
         if (it.type === "app") {
@@ -1166,7 +1306,7 @@
             '<div class="app-top">' + logo + '<div style="min-width:0;"><h3>' + esc(it.title) + "</h3>" + chips + "</div></div>" +
             (it.description ? '<p class="item-desc clamp">' + esc(it.description) + "</p>" : "") +
             (it.description && it.description.length > 140 ? '<button class="more-link" type="button" data-detail="' + esc(it.id) + '">বিস্তারিত পড়ুন →</button>' : "") +
-            (it.downloadUrl ? '<a class="btn block" href="' + esc(it.downloadUrl) + '" target="_blank" rel="noopener" style="margin-top:auto;">' + ICONS.download + " ডাউনলোড করুন</a>" : "") +
+            '<div class="card-actions">' + (it.downloadUrl ? '<a class="btn" href="' + esc(it.downloadUrl) + '" target="_blank" rel="noopener">' + ICONS.download + " ডাউনলোড করুন</a>" : "") + shareBtn + "</div>" +
             "</div></article>";
         }
         /* method */
@@ -1175,7 +1315,7 @@
           '<div class="item-pad">' + chips + "<h3>" + esc(it.title) + "</h3>" +
           (it.body ? '<p class="item-desc clamp">' + richText(it.body) + "</p>" : "") +
           '<button class="more-link" type="button" data-detail="' + esc(it.id) + '">পুরো মেথড পড়ুন →</button>' +
-          (it.buttonUrl ? '<a class="btn block" href="' + esc(it.buttonUrl) + '" target="_blank" rel="noopener" style="margin-top:auto;">' + esc(it.buttonText || "লিংক খুলুন") + "</a>" : "") +
+          '<div class="card-actions">' + (it.buttonUrl ? '<a class="btn" href="' + esc(it.buttonUrl) + '" target="_blank" rel="noopener">' + esc(it.buttonText || "লিংক খুলুন") + "</a>" : "") + shareBtn + "</div>" +
           "</div></article>";
       }
 
@@ -1221,6 +1361,11 @@
         /* Links inside method previews should open the link, not the detail modal */
         container.querySelectorAll(".item-desc a").forEach((a) => a.addEventListener("click", (e) => e.stopPropagation()));
         container.querySelectorAll("[data-detail]").forEach((b) => b.addEventListener("click", () => openDetail(b.getAttribute("data-detail"))));
+        container.querySelectorAll("[data-share]").forEach((b) => b.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const it = items.find((x) => x.id === b.getAttribute("data-share"));
+          if (it) shareItem(it);
+        }));
       }
 
       function renderCatView(catId) {
@@ -1280,7 +1425,10 @@
           if (it.body) h += '<p class="body">' + richText(it.body) + "</p>";
           if (it.buttonUrl) h += '<a class="btn block" href="' + esc(it.buttonUrl) + '" target="_blank" rel="noopener" style="margin-top:16px;">' + esc(it.buttonText || "লিংক খুলুন") + "</a>";
         }
+        h += '<button class="btn ghost block" id="modalShareBtn" type="button" style="margin-top:12px;">' + ICONS.share + " শেয়ার করুন</button>";
         $("modalBody").innerHTML = h;
+        const msb = $("modalShareBtn");
+        if (msb) msb.addEventListener("click", () => shareItem(it));
         $("itemModal").classList.add("open");
       }
       $("modalClose").addEventListener("click", () => { $("itemModal").classList.remove("open"); $("modalBody").innerHTML = ""; });
@@ -1895,7 +2043,7 @@
       window.HubAnim = { refresh: function(){ setTimeout(animateIn, 30); } };
       if(hasGsap && !reduced){
         try{
-          gsap.from(".hero-badge,.site-title,.hero-tagline,.socials,.search-row", { y:14, opacity:0, duration:.7, stagger:.06, ease:"power2.out", delay:.1 });
+          gsap.from(".hero-badge,.site-title,.hero-rule,.hero-tagline,.hero-cta,.hero-stats,.socials,.search-row", { y:14, opacity:0, duration:.7, stagger:.06, ease:"power2.out", delay:.1 });
           document.querySelectorAll("[data-parallax]").forEach(function(el){
             var amt = parseFloat(el.getAttribute("data-parallax"))||12;
             if(window.ScrollTrigger){
