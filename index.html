@@ -1541,8 +1541,9 @@
           renderCatView(id); window.scrollTo(0, 0);
         } else if (hash.startsWith("#item/")) {
           $("catView").classList.add("hidden"); $("homeMain").classList.remove("hidden");
-          renderCategories(); renderSearch();
-          tryOpenDeepLink(decodeURIComponent(hash.slice(6)));
+          try { tryOpenDeepLink(decodeURIComponent(hash.slice(6))); } catch (e) {}
+          try { renderCategories(); } catch (e) {}
+          try { renderSearch(); } catch (e) {}
         } else {
           deepLinkOpenedFor = null;
           $("catView").classList.add("hidden"); $("homeMain").classList.remove("hidden");
@@ -1583,10 +1584,13 @@
         }, () => { catsLoaded = true; renderCategories(); });
         db.collection("hubItems").orderBy("order").onSnapshot((snap) => {
           items = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
-          renderCategories(); renderSearch(); renderAdminItems();
           const hash = location.hash || "";
-          if (hash.startsWith("#cat/")) renderCatView(decodeURIComponent(hash.slice(5)));
-          if (hash.startsWith("#item/")) tryOpenDeepLink(decodeURIComponent(hash.slice(6)));
+          /* Deep link FIRST — before any render, so a render error can never block it */
+          if (hash.startsWith("#item/")) { try { tryOpenDeepLink(decodeURIComponent(hash.slice(6))); } catch (e) {} }
+          try { renderCategories(); } catch (e) {}
+          try { renderSearch(); } catch (e) {}
+          try { renderAdminItems(); } catch (e) {}
+          if (hash.startsWith("#cat/")) { try { renderCatView(decodeURIComponent(hash.slice(5))); } catch (e) {} }
         }, () => {});
         /* Returning from a Google redirect sign-in? The page reloads without the
            #admin hash — restore it, and hold the "লগইন যাচাই হচ্ছে…" state until
@@ -1981,6 +1985,31 @@
       renderChrome();
       initFirebase();
       route();
+      /* Safety net: deep-link auto-open retry — if items/renders are slow or
+         an earlier attempt was blocked, keep retrying every 500ms until the
+         modal opens or ~10s pass. tryOpenDeepLink's deepLinkOpenedFor guard
+         plus the hash check ensure a modal the visitor closed never reopens
+         (closing clears the hash to #home). */
+      (function () {
+        var h0 = location.hash || "";
+        if (!h0.startsWith("#item/")) return;
+        var targetId = "";
+        try { targetId = decodeURIComponent(h0.slice(6)); } catch (e) { return; }
+        if (!targetId) return;
+        var tries = 0;
+        var iv = setInterval(function () {
+          tries++;
+          var cur = location.hash || "";
+          if (!cur.startsWith("#item/")) { clearInterval(iv); return; }
+          var modal = $("itemModal");
+          if (modal && modal.classList.contains("open")) { clearInterval(iv); return; }
+          if (deepLinkOpenedFor === targetId) { clearInterval(iv); return; }
+          try { tryOpenDeepLink(targetId); } catch (e) {}
+          var m2 = $("itemModal");
+          if (m2 && m2.classList.contains("open")) { clearInterval(iv); return; }
+          if (tries >= 20) clearInterval(iv);
+        }, 500);
+      })();
       syncTypeFields();
       attachImgPreview("cf-icon", "prev-cf-icon");
       attachImgPreview("cf-cover", "prev-cf-cover");
