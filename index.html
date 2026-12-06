@@ -151,6 +151,13 @@
       }
       .video-thumb .play svg{ width:26px; height:26px; fill:#fff; margin-left:3px; }
       .video-frame{ width:100%; aspect-ratio:16/9; border:0; display:block; background:#000; }
+      video.video-frame{ object-fit:contain; }
+      .video-thumb.no-thumb{ display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg, rgba(67,56,202,.35), rgba(15,23,42,.7)); min-height:160px; }
+      .video-thumb .thumb-label{ position:absolute; bottom:10px; left:12px; right:12px; color:#e5e7eb; font-size:.85rem; font-weight:600; text-align:center; opacity:.9; }
+      .orig-link-btn{ margin-top:auto; }
+      .inline-link, .item-desc a, .modal p.body a{ color:#a5b4fc; text-decoration:underline; text-underline-offset:2px; word-break:break-all; font-weight:600; }
+      .inline-link:hover, .item-desc a:hover, .modal p.body a:hover{ color:#c7d2fe; }
+      body[data-sky="day"] .inline-link, body[data-sky="day"] .item-desc a, body[data-sky="day"] .modal p.body a{ color:#4338ca; }
       .method-img{ width:100%; max-height:210px; object-fit:cover; display:block; }
 
       .back-link{ display:inline-flex; align-items:center; gap:6px; color:var(--muted); text-decoration:none; font-weight:600; padding:10px 0; min-height:44px; }
@@ -578,9 +585,16 @@
 
                 <!-- Video fields -->
                 <div class="type-fields hidden" data-type="video">
-                  <label class="f" for="if-yt">YouTube ভিডিওর লিংক *</label>
-                  <input class="in" id="if-yt" placeholder="https://www.youtube.com/watch?v=… বা youtu.be/… বা Shorts লিংক" />
-                  <p class="hint">যেকোনো YouTube লিংক বসালেই হবে — watch, youtu.be, Shorts সব চলবে। ভিডিওটা সাইটেই প্লে হবে।</p>
+                  <label class="f" for="if-yt">ভিডিওর লিংক *</label>
+                  <input class="in" id="if-yt" placeholder="YouTube লিংক, অথবা সরাসরি ভিডিও ফাইলের লিংক (.mp4 / .webm / .mov) বা অন্য ভিডিও লিংক" />
+                  <p class="hint">YouTube লিংক দিলে ভিডিওটা সাইটের ভিতরেই প্লে হবে, আর পাশে আলাদা “YouTube-এ দেখুন” বাটন থাকবে। সরাসরি ভিডিও ফাইলের (.mp4/.webm/.mov) লিংক দিলেও সাইটেই প্লে হবে। অন্য যেকোনো ভিডিও লিংক দিলে থাম্বনেইলে চাপ দিলে বিস্তারিত খুলবে আর “আসল লিংক” বাটনে চাপ দিলে সেই লিংকে নিয়ে যাবে।</p>
+                  <div id="videoThumbWrap">
+                    <label class="f" for="if-vthumb">থাম্বনেইল ছবির লিংক <span id="vthumbReqMark">*</span></label>
+                    <input class="in" id="if-vthumb" placeholder="https://…/thumbnail.jpg" />
+                    <div class="img-preview" id="prev-if-vthumb"></div>
+                    <p class="hint" id="vthumbHint">YouTube লিংক হলে থাম্বনেইল অটোমেটিক বসবে — তখন এই ঘর লাগবে না। অন্য ভিডিও লিংক হলে এখানে আলাদা করে থাম্বনেইল ছবির লিংক দিতে হবে।</p>
+                  </div>
+                  <p class="hint hidden" id="ytAutoThumbNote" style="color:var(--ok); font-weight:600;">✓ YouTube লিংক হলে থাম্বনেইল অটোমেটিক বসবে</p>
                   <label class="f" for="if-vdesc">বিবরণ</label>
                   <textarea class="in" id="if-vdesc" placeholder="এই টিউটোরিয়ালে কী শেখানো হয়েছে…"></textarea>
                 </div>
@@ -591,7 +605,8 @@
                   <input class="in" id="if-mimg" placeholder="https://…/image.jpg" />
                   <div class="img-preview" id="prev-if-mimg"></div>
                   <label class="f" for="if-body">মেথডের বিস্তারিত লেখা</label>
-                  <textarea class="in" id="if-body" style="min-height:140px;" placeholder="ধাপে ধাপে পুরো মেথডটা লিখুন…"></textarea>
+                  <textarea class="in" id="if-body" style="min-height:140px;" placeholder="ধাপে ধাপে পুরো মেথডটা লিখুন… লেখার ভিতরে অ্যাপের ডাউনলোড লিংক বা যেকোনো লিংক সরাসরি বসিয়ে দিন"></textarea>
+                  <p class="hint">লেখার ভিতরে যেকোনো লিংক দিলে সেটা নিজে থেকে ক্লিকযোগ্য হয়ে যাবে। যেমন লেখার মাঝখানে অ্যাপের লিংক, ওয়েবসাইটের লিংক বা যেকোনো https:// লিংক বসালেই পাঠক তাতে চাপ দিয়ে সরাসরি সেই লিংকে যেতে পারবে। লাইন ভাগ করে লিখলে সেভাবেই দেখাবে।</p>
                   <div class="row2">
                     <div>
                       <label class="f" for="if-btntext">বাটনের লেখা (ঐচ্ছিক)</label>
@@ -998,9 +1013,42 @@
         if (!url) return "";
         url = String(url).trim();
         if (/^[a-zA-Z0-9_-]{11}$/.test(url)) return url;
-        const m = url.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/|live\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+        const m = url.match(/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/|live\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
         return m ? m[1] : "";
       }
+      function isYouTubeUrl(url) { return !!ytId(url); }
+      function isDirectVideoFile(url) {
+        return /\.(mp4|webm|mov|m4v|ogg)(\?[^#]*)?(#.*)?$/i.test(String(url || "").trim());
+      }
+      function getVideoUrl(it) { return String((it && (it.youtubeUrl || it.videoUrl || it.url)) || "").trim(); }
+      function getVideoThumbUrl(it) {
+        const id = ytId(getVideoUrl(it));
+        if (id) return "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
+        const t = it && (it.thumbnailUrl || it.videoThumbUrl || it.thumbUrl || "");
+        if (t && isUrl(t)) return convertKnownHost(extractImageUrl(t));
+        return "";
+      }
+      /* Escape first, then linkify — XSS-safe rich text for method bodies.
+         Preserves line breaks via the caller's white-space:pre-wrap styling. */
+      function linkifyEscaped(escapedText) {
+        return String(escapedText || "").replace(/https?:\/\/[^\s<]+/gi, (raw) => {
+          let url = raw, trail = "";
+          /* Strip trailing HTML entities from quoted URLs, e.g. &quot; */
+          const em = url.match(/(&(?:quot|#39|lt|gt);)+$/i);
+          if (em) { trail = em[0] + trail; url = url.slice(0, url.length - em[0].length); }
+          const tm = url.match(/(?:[.,;:!?)\]}।]+)$/);
+          if (tm) {
+            let cand = tm[0];
+            if (cand.indexOf(")") !== -1 && url.indexOf("(") !== -1 && (url.match(/\(/g) || []).length >= (url.match(/\)/g) || []).length) {
+              cand = cand.replace(/\)+$/, "");
+            }
+            if (cand) { trail = cand + trail; url = url.slice(0, url.length - cand.length); }
+          }
+          if (!url) return raw;
+          return '<a class="inline-link" href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + "</a>" + trail;
+        });
+      }
+      function richText(s) { return linkifyEscaped(esc(s)); }
 
       /* Display categories: real ones, or seed preview before the owner has saved anything */
       function displayCategories() {
@@ -1088,14 +1136,26 @@
           (it.type === "app" && it.version ? '<span class="chip">' + esc(it.version) + "</span>" : "") +
           (it.type === "app" && it.size ? '<span class="chip">' + esc(it.size) + "</span>" : "") + "</div>";
         if (it.type === "video") {
-          const id = ytId(it.youtubeUrl || "");
-          const media = id
-            ? '<div class="video-thumb" data-yt="' + id + '"><img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy" onerror="imgFallback(this)" /><div class="play"><span>' + ICONS.play + "</span></div></div>"
+          const vUrl = getVideoUrl(it);
+          const id = ytId(vUrl);
+          const direct = isDirectVideoFile(vUrl);
+          const thumb = getVideoThumbUrl(it);
+          let media = "";
+          if (id) {
+            media = '<div class="video-thumb" data-vplay="yt" data-yt="' + id + '" data-vid-item="' + esc(it.id) + '" role="button" tabindex="0" aria-label="ভিডিওটি এখানেই চালান"><img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy" onerror="imgFallback(this)" /><div class="play"><span>' + ICONS.play + "</span></div></div>";
+          } else if (direct) {
+            media = '<div class="video-thumb' + (thumb ? "" : " no-thumb") + '" data-vplay="file" data-vurl="' + esc(vUrl) + '" data-vposter="' + esc(thumb) + '" data-vid-item="' + esc(it.id) + '" role="button" tabindex="0" aria-label="ভিডিওটি এখানেই চালান">' + (thumb ? '<img src="' + esc(thumb) + '" alt="" loading="lazy" onerror="imgFallback(this)" />' : "") + '<div class="play"><span>' + ICONS.play + "</span></div>" + (thumb ? "" : '<span class="thumb-label">▶ ভিডিও চালান</span>') + "</div>";
+          } else if (vUrl) {
+            media = '<div class="video-thumb' + (thumb ? "" : " no-thumb") + '" data-vplay="link" data-vid-item="' + esc(it.id) + '" role="button" tabindex="0" aria-label="ভিডিওর বিস্তারিত দেখুন">' + (thumb ? '<img src="' + esc(thumb) + '" alt="" loading="lazy" onerror="imgFallback(this)" />' : "") + '<div class="play"><span>' + ICONS.play + "</span></div>" + (thumb ? "" : '<span class="thumb-label">▶ ভিডিও দেখুন</span>') + "</div>";
+          }
+          const origBtn = vUrl
+            ? '<a class="btn ghost block orig-link-btn" href="' + esc(vUrl) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' + (id ? "🔗 YouTube-এ দেখুন" : "🔗 আসল লিংক") + "</a>"
             : "";
           return '<article class="item-card">' + media + '<div class="item-pad">' + chips +
             "<h3>" + esc(it.title) + "</h3>" +
             (it.description ? '<p class="item-desc clamp">' + esc(it.description) + "</p>" : "") +
             (it.description && it.description.length > 140 ? '<button class="more-link" type="button" data-detail="' + esc(it.id) + '">বিস্তারিত পড়ুন →</button>' : "") +
+            origBtn +
             "</div></article>";
         }
         if (it.type === "app") {
@@ -1113,17 +1173,53 @@
         return '<article class="item-card">' +
           (it.imageUrl && isUrl(it.imageUrl) ? '<img class="method-img" src="' + esc(convertKnownHost(extractImageUrl(it.imageUrl))) + '" alt="" loading="lazy" onerror="imgFallback(this)" />' : "") +
           '<div class="item-pad">' + chips + "<h3>" + esc(it.title) + "</h3>" +
-          (it.body ? '<p class="item-desc clamp">' + esc(it.body) + "</p>" : "") +
+          (it.body ? '<p class="item-desc clamp">' + richText(it.body) + "</p>" : "") +
           '<button class="more-link" type="button" data-detail="' + esc(it.id) + '">পুরো মেথড পড়ুন →</button>' +
           (it.buttonUrl ? '<a class="btn block" href="' + esc(it.buttonUrl) + '" target="_blank" rel="noopener" style="margin-top:auto;">' + esc(it.buttonText || "লিংক খুলুন") + "</a>" : "") +
           "</div></article>";
       }
 
+      function playVideoThumb(el) {
+        const kind = el.getAttribute("data-vplay");
+        if (kind === "yt") {
+          const id = el.getAttribute("data-yt");
+          if (!id) return;
+          const ifr = document.createElement("iframe");
+          ifr.className = "video-frame";
+          ifr.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0";
+          ifr.title = "YouTube video";
+          ifr.setAttribute("allow", "accelerometer; autoplay; encrypted-media; picture-in-picture");
+          ifr.setAttribute("allowfullscreen", "");
+          el.replaceWith(ifr);
+        } else if (kind === "file") {
+          const src = el.getAttribute("data-vurl") || "";
+          const poster = el.getAttribute("data-vposter") || "";
+          if (!src) return;
+          const v = document.createElement("video");
+          v.className = "video-frame";
+          v.controls = true; v.autoplay = true; v.playsInline = true;
+          v.setAttribute("playsinline", "");
+          if (poster) v.poster = poster;
+          v.src = src;
+          el.replaceWith(v);
+          const p = v.play && v.play(); if (p && p.catch) p.catch(() => {});
+        } else if (kind === "link") {
+          const iid = el.getAttribute("data-vid-item");
+          if (iid) openDetail(iid);
+        }
+      }
       function bindItemCards(container) {
-        container.querySelectorAll("[data-yt]").forEach((el) => el.addEventListener("click", () => {
+        /* Legacy data-yt thumbs + new data-vplay thumbs */
+        container.querySelectorAll("[data-vplay]").forEach((el) => {
+          el.addEventListener("click", (e) => { e.stopPropagation(); playVideoThumb(el); });
+          el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); playVideoThumb(el); } });
+        });
+        container.querySelectorAll("[data-yt]:not([data-vplay])").forEach((el) => el.addEventListener("click", () => {
           const id = el.getAttribute("data-yt");
           el.outerHTML = '<iframe class="video-frame" src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0" title="YouTube video" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
         }));
+        /* Links inside method previews should open the link, not the detail modal */
+        container.querySelectorAll(".item-desc a").forEach((a) => a.addEventListener("click", (e) => e.stopPropagation()));
         container.querySelectorAll("[data-detail]").forEach((b) => b.addEventListener("click", () => openDetail(b.getAttribute("data-detail"))));
       }
 
@@ -1170,12 +1266,18 @@
           if (it.description) h += '<p class="body">' + esc(it.description) + "</p>";
           if (it.downloadUrl) h += '<a class="btn block" href="' + esc(it.downloadUrl) + '" target="_blank" rel="noopener" style="margin-top:16px;">' + ICONS.download + " ডাউনলোড করুন</a>";
         } else if (it.type === "video") {
-          const id = ytId(it.youtubeUrl || "");
-          if (id) h += '<iframe class="video-frame" style="border-radius:14px; margin-bottom:14px;" src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0" title="YouTube video" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+          const vUrl = getVideoUrl(it);
+          const id = ytId(vUrl);
+          const direct = isDirectVideoFile(vUrl);
+          const thumb = getVideoThumbUrl(it);
+          if (id) h += '<iframe class="video-frame" style="border-radius:14px; margin-bottom:14px;" src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0" title="YouTube video" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+          else if (direct) h += '<video class="video-frame" style="border-radius:14px; margin-bottom:14px;" controls autoplay playsinline' + (thumb ? ' poster="' + esc(thumb) + '"' : "") + ' src="' + esc(vUrl) + '"></video>';
+          else if (thumb) h += '<img class="m-img" src="' + esc(thumb) + '" alt="" onerror="imgFallback(this)" />';
           if (it.description) h += '<p class="body">' + esc(it.description) + "</p>";
+          if (vUrl) h += '<a class="btn ghost block" href="' + esc(vUrl) + '" target="_blank" rel="noopener" style="margin-top:16px;">' + (id ? "🔗 YouTube-এ দেখুন" : "🔗 আসল লিংক") + "</a>";
         } else {
           if (it.imageUrl && isUrl(it.imageUrl)) h += '<img class="m-img" src="' + esc(convertKnownHost(extractImageUrl(it.imageUrl))) + '" alt="" onerror="imgFallback(this)" />';
-          if (it.body) h += '<p class="body">' + esc(it.body) + "</p>";
+          if (it.body) h += '<p class="body">' + richText(it.body) + "</p>";
           if (it.buttonUrl) h += '<a class="btn block" href="' + esc(it.buttonUrl) + '" target="_blank" rel="noopener" style="margin-top:16px;">' + esc(it.buttonText || "লিংক খুলুন") + "</a>";
         }
         $("modalBody").innerHTML = h;
@@ -1496,18 +1598,37 @@
       }
       $("itemCatSelect").addEventListener("change", () => { adminItemCatId = $("itemCatSelect").value; resetItemForm(); renderAdminItems(); });
 
+      function syncVideoThumbField() {
+        const wrap = $("videoThumbWrap"), note = $("ytAutoThumbNote"), inp = $("if-vthumb");
+        if (!wrap || !inp) return;
+        const url = ($("if-yt") && $("if-yt").value || "").trim();
+        const isYT = !!ytId(url);
+        if (isYT) {
+          wrap.classList.add("hidden"); inp.disabled = true; inp.removeAttribute("required");
+          if (note) note.classList.remove("hidden");
+        } else {
+          wrap.classList.remove("hidden"); inp.disabled = false;
+          if (note) note.classList.add("hidden");
+          const hint = $("vthumbHint");
+          if (hint) hint.textContent = url ? "অন্য ভিডিও লিংক হলে এখানে আলাদা করে থাম্বনেইল ছবির লিংক দিতে হবে। YouTube লিংক হলে থাম্বনেইল অটোমেটিক বসবে — তখন এই ঘর লাগবে না।" : "YouTube লিংক হলে থাম্বনেইল অটোমেটিক বসবে। অন্য ভিডিও লিংক হলে এখানে আলাদা করে থাম্বনেইল ছবির লিংক দিতে হবে।";
+          const req = $("vthumbReqMark"); if (req) req.style.display = url ? "" : "none";
+        }
+      }
       function syncTypeFields() {
         const t = $("if-type").value;
         document.querySelectorAll(".type-fields").forEach((g) => g.classList.toggle("hidden", g.getAttribute("data-type") !== t));
+        if (t === "video") syncVideoThumbField();
       }
       $("if-type").addEventListener("change", syncTypeFields);
+      if ($("if-yt")) $("if-yt").addEventListener("input", syncVideoThumbField);
 
       function resetItemForm() {
         $("itemForm").reset(); $("if-id").value = ""; $("if-type").value = "app"; syncTypeFields();
         $("itemFormTitle").textContent = "নতুন আইটেম যোগ করুন";
         $("itemSaveBtn").textContent = "আইটেম যোগ করুন";
         $("itemCancelEdit").classList.add("hidden");
-        updateImgPreview("if-logo", "prev-if-logo"); updateImgPreview("if-mimg", "prev-if-mimg");
+        updateImgPreview("if-logo", "prev-if-logo"); updateImgPreview("if-mimg", "prev-if-mimg"); updateImgPreview("if-vthumb", "prev-if-vthumb");
+        syncVideoThumbField();
       }
       $("itemCancelEdit").addEventListener("click", resetItemForm);
       $("itemForm").addEventListener("submit", (e) => {
@@ -1519,14 +1640,20 @@
         if (!title) return;
         const data = { categoryId: adminItemCatId, type: type, title: title,
           logoUrl: "", description: "", downloadUrl: "", version: "", size: "",
-          youtubeUrl: "", imageUrl: "", body: "", buttonText: "", buttonUrl: "" };
+          youtubeUrl: "", thumbnailUrl: "", imageUrl: "", body: "", buttonText: "", buttonUrl: "" };
         if (type === "app") {
           data.logoUrl = normalizeImgField("if-logo", "prev-if-logo"); data.description = $("if-desc").value.trim();
           data.downloadUrl = $("if-download").value.trim(); data.version = $("if-version").value.trim(); data.size = $("if-size").value.trim();
           if (!data.downloadUrl) { toast("অ্যাপের ডাউনলোড লিংক দিন"); return; }
         } else if (type === "video") {
           data.youtubeUrl = $("if-yt").value.trim(); data.description = $("if-vdesc").value.trim();
-          if (!ytId(data.youtubeUrl)) { toast("সঠিক YouTube লিংক দিন — লিংক থেকে ভিডিও আইডি পাওয়া যায়নি"); return; }
+          if (!data.youtubeUrl || !isUrl(data.youtubeUrl)) { toast("সঠিক ভিডিওর লিংক দিন"); return; }
+          if (ytId(data.youtubeUrl)) {
+            data.thumbnailUrl = ""; /* YouTube: automatic thumbnail, no manual field needed */
+          } else {
+            data.thumbnailUrl = normalizeImgField("if-vthumb", "prev-if-vthumb");
+            if (!data.thumbnailUrl || !isUrl(data.thumbnailUrl)) { toast("অন্য ভিডিও লিংকের জন্য থাম্বনেইল ছবির লিংক দিন"); return; }
+          }
         } else {
           data.imageUrl = normalizeImgField("if-mimg", "prev-if-mimg"); data.body = $("if-body").value.trim();
           data.buttonText = $("if-btntext").value.trim(); data.buttonUrl = $("if-btnlink").value.trim();
@@ -1547,7 +1674,7 @@
         list.innerHTML = mine.map((it, idx) => {
           let thumb = '<div class="thumb-sm-emoji">' + (it.type === "app" ? "📱" : it.type === "video" ? "🎬" : "🧩") + "</div>";
           if (it.type === "app" && it.logoUrl && isUrl(it.logoUrl)) thumb = '<img class="thumb-sm" data-fb-emoji="📱" src="' + esc(convertKnownHost(extractImageUrl(it.logoUrl))) + '" alt="" onerror="imgFallback(this)" />';
-          if (it.type === "video" && ytId(it.youtubeUrl || "")) thumb = '<img class="thumb-sm" data-fb-emoji="🎬" src="https://i.ytimg.com/vi/' + ytId(it.youtubeUrl) + '/default.jpg" alt="" onerror="imgFallback(this)" />';
+          if (it.type === "video" && getVideoThumbUrl(it)) thumb = '<img class="thumb-sm" data-fb-emoji="🎬" src="' + esc(getVideoThumbUrl(it)) + '" alt="" onerror="imgFallback(this)" />';
           return '<div class="admin-row">' + thumb +
             '<div class="grow"><div class="t">' + esc(it.title) + '</div><div class="s">' + typeLabel(it.type) + "</div></div>" +
             '<button class="icon-btn" type="button" data-imove="-1" data-id="' + it.id + '" ' + (idx === 0 ? "disabled style='opacity:.35'" : "") + ' aria-label="উপরে">↑</button>' +
@@ -1560,11 +1687,12 @@
           $("if-id").value = it.id; $("if-type").value = it.type || "app"; $("if-title").value = it.title || "";
           $("if-logo").value = it.logoUrl || ""; $("if-desc").value = it.description || "";
           $("if-download").value = it.downloadUrl || ""; $("if-version").value = it.version || ""; $("if-size").value = it.size || "";
-          $("if-yt").value = it.youtubeUrl || ""; $("if-vdesc").value = it.description || "";
+          $("if-yt").value = it.youtubeUrl || it.videoUrl || ""; $("if-vdesc").value = it.description || "";
+          $("if-vthumb").value = it.thumbnailUrl || it.videoThumbUrl || "";
           $("if-mimg").value = it.imageUrl || ""; $("if-body").value = it.body || "";
           $("if-btntext").value = it.buttonText || ""; $("if-btnlink").value = it.buttonUrl || "";
-          updateImgPreview("if-logo", "prev-if-logo"); updateImgPreview("if-mimg", "prev-if-mimg");
-          syncTypeFields();
+          updateImgPreview("if-logo", "prev-if-logo"); updateImgPreview("if-mimg", "prev-if-mimg"); updateImgPreview("if-vthumb", "prev-if-vthumb");
+          syncTypeFields(); syncVideoThumbField();
           $("itemFormTitle").textContent = "আইটেম এডিট করুন"; $("itemSaveBtn").textContent = "আপডেট করুন";
           $("itemCancelEdit").classList.remove("hidden");
           $("itemForm").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1658,7 +1786,9 @@
       attachImgPreview("cf-cover", "prev-cf-cover");
       attachImgPreview("if-logo", "prev-if-logo");
       attachImgPreview("if-mimg", "prev-if-mimg");
+      attachImgPreview("if-vthumb", "prev-if-vthumb");
       attachImgPreview("pf-image", "prev-pf-image");
+      syncVideoThumbField();
       /* If Firestore never answers (offline/blocked), stop showing the spinner */
       setTimeout(() => { if (!catsLoaded) { catsLoaded = true; renderCategories(); } }, 7000);
     </script>
