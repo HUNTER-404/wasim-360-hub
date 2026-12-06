@@ -1215,14 +1215,14 @@
       }
 
       /* ================= Share an item (video / app / method) =================
-         Shares the ITEM's own link (the video's URL, the app's download link,
-         the method's button link) with its title — via the device share sheet
-         when available, otherwise copies the link + title to the clipboard. */
+         Shares the item's page ON THE HUB ITSELF — a deep link to this site
+         carrying the item's id — never the item's external download / YouTube /
+         button link. The recipient lands on the Hub, the item's detail view
+         opens here, and they download or watch it from the site. */
+      const HUB_BASE = "https://wasim360.pro.bd";
       function itemShareUrl(it) {
-        if (!it) return "";
-        if (it.type === "video") return getVideoUrl(it);
-        if (it.type === "app") return it.downloadUrl || "";
-        return it.buttonUrl || "";
+        if (!it || !it.id) return HUB_BASE + "/";
+        return HUB_BASE + "/#item/" + encodeURIComponent(it.id);
       }
       function fallbackCopyText(text, done) {
         try {
@@ -1241,7 +1241,7 @@
       function shareItem(it) {
         if (!it) return;
         const url = itemShareUrl(it);
-        const text = (it.title || "") + " — WASIM 360 Hub থেকে";
+        const text = (it.title || "") + " — WASIM 360 Hub থেকে দেখুন ও ডাউনলোড করুন";
         if (navigator.share) {
           const data = { title: it.title || "WASIM 360 Hub", text: text };
           if (url) data.url = url;
@@ -1424,6 +1424,18 @@
         bindItemCards(box);
       }
 
+      /* Deep link (#item/<id>): open that item's detail view once it has
+         loaded. Guarded so data refreshes never reopen a modal the visitor
+         already closed. */
+      let deepLinkOpenedFor = null;
+      function tryOpenDeepLink(itemId) {
+        if (!itemId || deepLinkOpenedFor === itemId) return;
+        const it = items.find((x) => x.id === itemId);
+        if (!it) return; /* items may still be loading — retried when they arrive */
+        deepLinkOpenedFor = itemId;
+        openDetail(itemId);
+      }
+
       function openDetail(itemId) {
         const it = items.find((x) => x.id === itemId);
         if (!it) return;
@@ -1457,8 +1469,15 @@
         if (msb) msb.addEventListener("click", () => shareItem(it));
         $("itemModal").classList.add("open");
       }
-      $("modalClose").addEventListener("click", () => { $("itemModal").classList.remove("open"); $("modalBody").innerHTML = ""; });
-      $("itemModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) { $("itemModal").classList.remove("open"); $("modalBody").innerHTML = ""; } });
+      function closeDetail() {
+        $("itemModal").classList.remove("open"); $("modalBody").innerHTML = "";
+        if ((location.hash || "").startsWith("#item/")) {
+          deepLinkOpenedFor = null;
+          try { history.replaceState(null, "", "#home"); } catch (e) {}
+        }
+      }
+      $("modalClose").addEventListener("click", closeDetail);
+      $("itemModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeDetail(); });
 
       /* ================= Site popup (public side) ================= */
       let popupHideTimer = null, popupHandled = false;
@@ -1516,10 +1535,16 @@
         if (isAdminView) { hidePopup(); renderAdminAuth(); window.scrollTo(0, 0); return; }
         maybeSchedulePopup();
         if (hash.startsWith("#cat/")) {
+          deepLinkOpenedFor = null;
           const id = decodeURIComponent(hash.slice(5));
           $("homeMain").classList.add("hidden"); $("catView").classList.remove("hidden");
           renderCatView(id); window.scrollTo(0, 0);
+        } else if (hash.startsWith("#item/")) {
+          $("catView").classList.add("hidden"); $("homeMain").classList.remove("hidden");
+          renderCategories(); renderSearch();
+          tryOpenDeepLink(decodeURIComponent(hash.slice(6)));
         } else {
+          deepLinkOpenedFor = null;
           $("catView").classList.add("hidden"); $("homeMain").classList.remove("hidden");
           renderCategories(); renderSearch();
         }
@@ -1561,6 +1586,7 @@
           renderCategories(); renderSearch(); renderAdminItems();
           const hash = location.hash || "";
           if (hash.startsWith("#cat/")) renderCatView(decodeURIComponent(hash.slice(5)));
+          if (hash.startsWith("#item/")) tryOpenDeepLink(decodeURIComponent(hash.slice(6)));
         }, () => {});
         /* Returning from a Google redirect sign-in? The page reloads without the
            #admin hash — restore it, and hold the "লগইন যাচাই হচ্ছে…" state until
