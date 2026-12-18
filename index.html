@@ -282,6 +282,10 @@
       }
       .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
       .auth-error{ color:var(--danger); font-size:.92rem; margin-top:10px; min-height:1.2em; }
+      .admin-error{ display:flex; align-items:flex-start; gap:10px; padding:13px 14px; margin-bottom:18px;
+        border-radius:13px; border:1px solid var(--danger); background:rgba(225,29,72,.14);
+        color:var(--text); font-weight:600; line-height:1.6; font-size:.95rem; }
+      .admin-error .icon-btn{ flex:none; }
       .google-btn{ background:#fff; color:#1f1f2e; border:1px solid #ddd; }
       .google-btn:hover{ transform:translateY(-1px); }
       .divider{ display:flex; align-items:center; gap:12px; color:var(--faint); font-size:.85rem; margin:18px 0 4px; }
@@ -489,6 +493,81 @@
       @media (prefers-reduced-motion: reduce){
         .aurora-ring,.bg-orb{ animation:none !important; }
       }
+
+      /* ===== Animated gradient stage (inspired by modern portfolio backgrounds) =====
+         Layered over the dark navy/charcoal base: a slowly shifting colour mesh,
+         two soft aurora ribbons, extra floating glow orbs and a light particle
+         canvas. Everything sits behind the content; cards keep their glass fill
+         so text contrast stays high. */
+      :root{ --card:rgba(13,17,28,.58); }
+      body[data-sky="day"]{ --card:rgba(255,255,255,.80); }
+      body[data-sky="sunset"]{ --card:rgba(36,26,30,.58); }
+      .bg-mesh{ position:absolute; inset:-22%; opacity:.62; will-change:background-position,transform;
+        transform:translate3d(calc(var(--bgx,0)*1px), calc(var(--bgy,0)*1px), 0);
+        background:
+          radial-gradient(46% 38% at 18% 22%, rgba(99,102,241,.34), transparent 70%),
+          radial-gradient(40% 34% at 84% 16%, rgba(20,184,166,.22), transparent 70%),
+          radial-gradient(48% 40% at 72% 84%, rgba(124,58,237,.26), transparent 72%),
+          radial-gradient(36% 30% at 24% 88%, rgba(14,116,233,.18), transparent 70%),
+          linear-gradient(120deg, rgba(49,46,129,.30), rgba(8,47,73,.10) 38%, rgba(19,78,74,.16) 66%, rgba(76,29,149,.26));
+        background-size:190% 190%, 190% 190%, 190% 190%, 190% 190%, 220% 220%;
+        animation:meshShift 26s ease-in-out infinite alternate; }
+      @keyframes meshShift{
+        0%{ background-position:0% 0%, 100% 0%, 88% 100%, 8% 96%, 0% 50%; }
+        50%{ background-position:55% 38%, 42% 30%, 40% 62%, 58% 55%, 62% 42%; }
+        100%{ background-position:100% 70%, 0% 64%, 6% 18%, 96% 12%, 100% 58%; } }
+      .aurora-ribbon{ position:absolute; left:-25%; width:150%; height:230px; border-radius:50%;
+        filter:blur(46px); opacity:.5; pointer-events:none; will-change:transform,opacity; }
+      .aurora-ribbon.r1{ top:2%;
+        background:linear-gradient(92deg, transparent 4%, rgba(99,102,241,.42) 30%, rgba(45,212,191,.30) 56%, rgba(167,139,250,.36) 78%, transparent 97%);
+        animation:ribbonA 19s ease-in-out infinite alternate; }
+      .aurora-ribbon.r2{ top:52%; height:190px; opacity:.34;
+        background:linear-gradient(88deg, transparent 6%, rgba(20,184,166,.30) 34%, rgba(99,102,241,.34) 62%, transparent 95%);
+        animation:ribbonB 24s ease-in-out infinite alternate; }
+      @keyframes ribbonA{ from{ transform:rotate(-7deg) translate3d(-2.5%,0,0) scaleY(.92); }
+        to{ transform:rotate(-4deg) translate3d(2.5%,26px,0) scaleY(1.08); } }
+      @keyframes ribbonB{ from{ transform:rotate(5deg) translate3d(2%,10px,0) scaleY(1.05); }
+        to{ transform:rotate(8deg) translate3d(-2%,-18px,0) scaleY(.9); } }
+      .bg-orb{ opacity:.62; }
+      .bg-orb.o4{ width:300px; height:300px; left:6%; top:58%;
+        background:radial-gradient(circle at 40% 40%, rgba(56,189,248,.30), rgba(56,189,248,0) 70%);
+        animation:orbD 22s ease-in-out infinite alternate; }
+      .bg-orb.o5{ width:250px; height:250px; right:10%; top:64%;
+        background:radial-gradient(circle at 40% 40%, rgba(232,121,249,.20), rgba(232,121,249,0) 70%);
+        animation:orbE 29s ease-in-out infinite alternate; }
+      @keyframes orbD{ from{ transform:translate(0,0) scale(1); } to{ transform:translate(54px,-46px) scale(1.14); } }
+      @keyframes orbE{ from{ transform:translate(0,0) scale(1.08); } to{ transform:translate(-46px,-58px) scale(.94); } }
+      #bgParticles{ position:absolute; inset:0; width:100%; height:100%; display:block; opacity:.8;
+        transform:translate3d(calc(var(--bgx,0)*-.6px), calc(var(--bgy,0)*-.6px), 0); }
+      /* Day / sunset keep the same motion, recoloured and calmer */
+      body[data-sky="day"] .bg-mesh{ opacity:.38; }
+      body[data-sky="day"] .aurora-ribbon{ opacity:.26; }
+      body[data-sky="day"] .aurora-ribbon.r2{ opacity:.18; }
+      body[data-sky="day"] #bgParticles{ opacity:.45; }
+      body[data-sky="sunset"] .bg-mesh{ opacity:.55;
+        background:
+          radial-gradient(46% 38% at 18% 22%, rgba(217,119,6,.30), transparent 70%),
+          radial-gradient(40% 34% at 84% 16%, rgba(190,24,93,.20), transparent 70%),
+          radial-gradient(48% 40% at 72% 84%, rgba(124,58,237,.22), transparent 72%),
+          radial-gradient(36% 30% at 24% 88%, rgba(154,52,18,.20), transparent 70%),
+          linear-gradient(120deg, rgba(120,53,15,.28), rgba(67,20,7,.10) 42%, rgba(80,7,36,.16) 68%, rgba(76,29,149,.22));
+        background-size:190% 190%, 190% 190%, 190% 190%, 190% 190%, 220% 220%; }
+      body[data-sky="sunset"] .aurora-ribbon.r1{
+        background:linear-gradient(92deg, transparent 4%, rgba(245,158,11,.36) 32%, rgba(225,29,72,.24) 58%, rgba(167,139,250,.28) 80%, transparent 97%); }
+      /* Pause every background layer while the tab is hidden */
+      body.bg-paused #bgFx *, body.bg-paused::before{ animation-play-state:paused !important; }
+      @media (max-width:640px){
+        .aurora-ribbon{ height:160px; filter:blur(34px); opacity:.42; }
+        .aurora-ribbon.r2{ height:130px; opacity:.28; }
+        .bg-orb.o4{ width:200px; height:200px; }
+        .bg-orb.o5{ width:170px; height:170px; }
+        .bg-mesh{ opacity:.54; }
+        body[data-sky="day"] .bg-mesh{ opacity:.32; }
+      }
+      @media (prefers-reduced-motion: reduce){
+        .bg-mesh,.aurora-ribbon,.bg-orb.o4,.bg-orb.o5{ animation:none !important; }
+        #bgParticles{ display:none; }
+      }
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
@@ -496,7 +575,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js"></script>
   </head>
   <body data-sky="night">
-    <div id="bgFx" aria-hidden="true"><span class="aurora-ring"></span><span class="bg-orb o1"></span><span class="bg-orb o2"></span><span class="bg-orb o3"></span></div>
+    <div id="bgFx" aria-hidden="true"><span class="bg-mesh"></span><span class="aurora-ring"></span><span class="aurora-ribbon r1"></span><span class="aurora-ribbon r2"></span><span class="bg-orb o1"></span><span class="bg-orb o2"></span><span class="bg-orb o3"></span><span class="bg-orb o4"></span><span class="bg-orb o5"></span><canvas id="bgParticles"></canvas></div>
     <div id="preloader" role="status" aria-label="লোড হচ্ছে"><div class="pl-logo">WASIM <span>360</span> Hub</div><div class="pl-bar"><i></i></div><div class="pl-sub">লোড হচ্ছে… <span class="float-car">🚗</span></div></div>
     <div id="noticeBar"></div>
     <audio id="welcomeAudio" src="assets/intro.mp3" preload="auto" style="display:none;"></audio>
@@ -624,6 +703,11 @@
             <button class="btn ghost small" id="adminLogout" type="button">লগআউট</button>
           </div>
 
+          <div id="adminError" class="admin-error hidden" role="alert">
+            <span id="adminErrorText" style="flex:1;"></span>
+            <button class="icon-btn" id="adminErrorClose" type="button" aria-label="বন্ধ করুন">✕</button>
+          </div>
+
           <div class="tabs">
             <button class="tab-btn active" data-tab="cats" type="button">ক্যাটাগরি</button>
             <button class="tab-btn" data-tab="items" type="button">আইটেম</button>
@@ -663,6 +747,10 @@
             <div class="admin-card">
               <h3>সব ক্যাটাগরি</h3>
               <div class="admin-list" id="adminCatList"></div>
+              <div class="form-actions">
+                <button class="btn ghost small" id="seedBtn" type="button">নমুনা ক্যাটাগরি যোগ করুন</button>
+              </div>
+              <p class="hint">কোনো ক্যাটাগরি না থাকলে এই বাটনে চাপ দিলেই কেবল ৩টি নমুনা ক্যাটাগরি (অ্যাপস, টিউটোরিয়াল ভিডিও, মেথড) তৈরি হবে — নিজে থেকে কখনো তৈরি হয় না।</p>
             </div>
           </section>
 
@@ -939,7 +1027,6 @@
       let isAdmin = false;
       let redirectPending = false; /* true while a Google redirect sign-in result is still being processed */
       let adminItemCatId = "";
-      let seedPreviewUsed = false;
 
       const $ = (id) => document.getElementById(id);
       const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -950,6 +1037,17 @@
         const t = $("toast"); t.textContent = msg; t.classList.add("show");
         clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2600);
       }
+
+      /* Persistent admin error banner — stays on screen until the admin
+         dismisses it, so a failed delete can never slip by as an
+         easy-to-miss 2.6s toast. */
+      function showAdminError(msg) {
+        const box = $("adminError"); if (!box) return;
+        $("adminErrorText").textContent = msg;
+        box.classList.remove("hidden");
+        try { box.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+      }
+      $("adminErrorClose").addEventListener("click", () => $("adminError").classList.add("hidden"));
 
       /* A GitHub blob (or /raw/) page link serves an HTML page, not the image
          file itself — rewrite it to the raw file URL:
@@ -1173,14 +1271,11 @@
       }
       function richText(s) { return linkifyEscaped(esc(s)); }
 
-      /* Display categories: real ones, or seed preview before the owner has saved anything */
+      /* Display categories: only the real Firestore categories. When there are
+         none, the public site shows its empty state — a category the owner
+         deleted must never appear to come back. */
       function displayCategories() {
-        if (categories.length) return categories.map((c) => Object.assign({ _real: true }, c));
-        if (catsLoaded && !settingsExists) {
-          seedPreviewUsed = true;
-          return SEED_CATEGORIES.map((c, i) => Object.assign({ id: "seed-" + i, _real: false, coverUrl: "" }, c));
-        }
-        return [];
+        return categories.map((c) => Object.assign({ _real: true }, c));
       }
       function itemsOf(catId) {
         return items.filter((i) => i.categoryId === catId).sort((a, b) => (a.order || 0) - (b.order || 0));
@@ -1618,20 +1713,26 @@
           currentUser = user;
           isAdmin = !!user && (user.email || "").toLowerCase() === ADMIN_EMAIL;
           renderAdminAuth();
-          if (isAdmin) maybeSeed();
         });
       }
 
-      /* Seed the 3 starter categories the first time the admin signs in */
-      function maybeSeed() {
-        if (!firebaseOK || !isAdmin || categories.length || !catsLoaded || settingsExists) return;
+      /* Starter categories are created ONLY when the admin taps the
+         "নমুনা ক্যাটাগরি যোগ করুন" button — never automatically. The old
+         auto-seed on sign-in raced the data load and resurrected categories
+         the owner had deleted. */
+      function seedSampleCategories() {
+        if (!firebaseOK || !isAdmin) return;
+        if (categories.length) { toast("ইতিমধ্যে ক্যাটাগরি আছে — নমুনা যোগ করা হলো না।"); return; }
         const batch = db.batch();
         SEED_CATEGORIES.forEach((c) => {
           batch.set(db.collection("hubCategories").doc(), Object.assign({}, c, { coverUrl: "", createdAt: firebase.firestore.FieldValue.serverTimestamp() }));
         });
-        batch.set(db.collection("hubSettings").doc("main"), Object.assign({}, DEFAULT_SETTINGS), { merge: true });
-        batch.commit().then(() => toast("শুভেচ্ছা! ৩টি নমুনা ক্যাটাগরি তৈরি করে দেওয়া হয়েছে — এডিট বা ডিলিট করে নিজের মতো সাজান।")).catch(() => {});
+        if (!settingsExists) batch.set(db.collection("hubSettings").doc("main"), Object.assign({}, DEFAULT_SETTINGS), { merge: true });
+        batch.commit()
+          .then(() => toast("৩টি নমুনা ক্যাটাগরি তৈরি হয়েছে — এডিট বা ডিলিট করে নিজের মতো সাজান।"))
+          .catch((err) => showAdminError("নমুনা ক্যাটাগরি তৈরি হয়নি: " + err.message + " — আবার চেষ্টা করুন।"));
       }
+      $("seedBtn").addEventListener("click", seedSampleCategories);
 
       /* ================= Admin: auth ================= */
       function renderAdminAuth() {
@@ -1770,14 +1871,35 @@
         }));
         list.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
           const c = categories.find((x) => x.id === b.getAttribute("data-del")); if (!c) return;
-          askConfirm("“" + c.name + "” ক্যাটাগরি আর এর ভেতরের সব আইটেম মুছে যাবে। এই কাজ ফেরানো যাবে না।", () => {
-            const batch = db.batch();
-            batch.delete(db.collection("hubCategories").doc(c.id));
-            itemsOf(c.id).forEach((it) => batch.delete(db.collection("hubItems").doc(it.id)));
-            batch.commit().then(() => toast("ক্যাটাগরি মুছে ফেলা হয়েছে")).catch((err) => toast("মুছতে সমস্যা: " + err.message));
-          });
+          askConfirm("“" + c.name + "” ক্যাটাগরি আর এর ভেতরের সব আইটেম মুছে যাবে। এই কাজ ফেরানো যাবে না।", () => deleteCategoryEverywhere(c));
         }));
         list.querySelectorAll("[data-move]").forEach((b) => b.addEventListener("click", () => moveDoc("hubCategories", categories, b.getAttribute("data-id"), parseInt(b.getAttribute("data-move"), 10))));
+      }
+      /* Delete a category AND every item that belongs to it — queried straight
+         from Firestore, not just the locally loaded list, so items that were
+         never loaded into this page can't survive as orphans. Firestore
+         batches cap at 500 writes, so the deletes are chunked. */
+      function deleteCategoryEverywhere(c) {
+        db.collection("hubItems").where("categoryId", "==", c.id).get()
+          .then((snap) => {
+            const refs = snap.docs.map((d) => d.ref);
+            refs.push(db.collection("hubCategories").doc(c.id));
+            let chain = Promise.resolve();
+            for (let i = 0; i < refs.length; i += 499) {
+              const chunk = refs.slice(i, i + 499);
+              chain = chain.then(() => {
+                const batch = db.batch();
+                chunk.forEach((ref) => batch.delete(ref));
+                return batch.commit();
+              });
+            }
+            return chain;
+          })
+          .then(() => toast("ক্যাটাগরি মুছে ফেলা হয়েছে"))
+          .catch((err) => {
+            toast("মুছতে সমস্যা: " + err.message);
+            showAdminError("“" + c.name + "” ক্যাটাগরি মুছতে সমস্যা হয়েছে: " + err.message + " — আবার চেষ্টা করুন।");
+          });
       }
       function moveDoc(col, arr, id, dir) {
         const idx = arr.findIndex((x) => x.id === id);
@@ -1904,7 +2026,12 @@
         list.querySelectorAll("[data-idel]").forEach((b) => b.addEventListener("click", () => {
           const it = items.find((x) => x.id === b.getAttribute("data-idel")); if (!it) return;
           askConfirm("“" + it.title + "” আইটেমটি মুছে যাবে।", () => {
-            db.collection("hubItems").doc(it.id).delete().then(() => toast("আইটেম মুছে ফেলা হয়েছে")).catch((err) => toast("মুছতে সমস্যা: " + err.message));
+            db.collection("hubItems").doc(it.id).delete()
+              .then(() => toast("আইটেম মুছে ফেলা হয়েছে"))
+              .catch((err) => {
+                toast("মুছতে সমস্যা: " + err.message);
+                showAdminError("“" + it.title + "” আইটেমটি মুছতে সমস্যা হয়েছে: " + err.message + " — আইটেমটি এখনো আছে, আবার চেষ্টা করুন।");
+              });
           });
         }));
         list.querySelectorAll("[data-imove]").forEach((b) => b.addEventListener("click", () => moveDoc("hubItems", itemsOf(adminItemCatId), b.getAttribute("data-id"), parseInt(b.getAttribute("data-imove"), 10))));
@@ -2320,6 +2447,126 @@
         window.addEventListener("load", function(){ setTimeout(attemptAutoplay, 700); });
         setTimeout(attemptAutoplay, 2400);
       }
+    })();
+    </script>
+
+    <script>
+    /* ============ Animated background: light particles + gentle pointer drift ============
+       Pure decoration behind the content. Pauses when the tab is hidden and
+       stays completely still for prefers-reduced-motion. */
+    (function(){
+      "use strict";
+      var reduced = false;
+      try{ reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
+      var bgFx = document.getElementById("bgFx");
+      var canvas = document.getElementById("bgParticles");
+      if(!bgFx || !canvas) return;
+
+      /* Pause the CSS background layers while the tab is hidden */
+      document.addEventListener("visibilitychange", function(){
+        document.body.classList.toggle("bg-paused", document.hidden);
+      });
+      if(reduced) return;
+
+      var ctx = null;
+      try{ ctx = canvas.getContext("2d"); }catch(e){}
+      if(!ctx) return;
+
+      var W = 0, H = 0, parts = [], raf = 0, running = true, frame = 0;
+      var PALETTES = {
+        night: ["129,140,248", "45,212,191", "167,139,250", "125,211,252"],
+        day:   ["79,70,229", "13,148,136", "124,58,237", "2,132,199"],
+        sunset:["251,191,36", "251,113,133", "167,139,250", "253,186,116"]
+      };
+      var palette = PALETTES.night;
+
+      function seed(){
+        var count = Math.max(18, Math.min(56, Math.round(W / 26)));
+        parts = [];
+        for(var i = 0; i < count; i++){
+          parts.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            r: .8 + Math.random() * 1.9,
+            vy: -(.06 + Math.random() * .22),
+            sway: Math.random() * Math.PI * 2,
+            swaySpeed: .002 + Math.random() * .006,
+            alpha: .18 + Math.random() * .42,
+            tw: Math.random() * Math.PI * 2,
+            c: i % 4
+          });
+        }
+      }
+      function resize(){
+        W = window.innerWidth || 360;
+        H = window.innerHeight || 640;
+        canvas.width = W; /* 1x backing store: soft dots, cheap on phones */
+        canvas.height = H;
+        seed();
+      }
+      resize();
+      var resizeTimer = 0;
+      window.addEventListener("resize", function(){
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(resize, 180);
+      }, { passive: true });
+
+      /* Gentle pointer parallax on fine pointers only (mouse / trackpad) */
+      var tx = 0, ty = 0, cx = 0, cy = 0, finePointer = false;
+      try{ finePointer = window.matchMedia("(pointer: fine)").matches; }catch(e){}
+      if(finePointer){
+        window.addEventListener("pointermove", function(e){
+          tx = (e.clientX / Math.max(1, W) - .5) * 14;
+          ty = (e.clientY / Math.max(1, H) - .5) * 10;
+        }, { passive: true });
+      }
+
+      function draw(){
+        if(!running) return;
+        raf = requestAnimationFrame(draw);
+        frame++;
+        if(frame % 45 === 0){
+          palette = PALETTES[document.body.getAttribute("data-sky")] || PALETTES.night;
+        }
+        ctx.clearRect(0, 0, W, H);
+        for(var i = 0; i < parts.length; i++){
+          var p = parts[i];
+          p.y += p.vy;
+          p.sway += p.swaySpeed;
+          p.tw += .016;
+          if(p.y < -6){ p.y = H + 6; p.x = Math.random() * W; }
+          var x = p.x + Math.sin(p.sway) * 14;
+          var a = p.alpha * (.65 + .35 * Math.sin(p.tw));
+          ctx.beginPath();
+          ctx.arc(x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(" + palette[p.c] + "," + a.toFixed(3) + ")";
+          ctx.fill();
+          /* soft halo on the larger motes only */
+          if(p.r > 2.1){
+            ctx.beginPath();
+            ctx.arc(x, p.y, p.r * 3.2, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(" + palette[p.c] + "," + (a * .12).toFixed(3) + ")";
+            ctx.fill();
+          }
+        }
+        if(finePointer){
+          cx += (tx - cx) * .04;
+          cy += (ty - cy) * .04;
+          bgFx.style.setProperty("--bgx", cx.toFixed(2));
+          bgFx.style.setProperty("--bgy", cy.toFixed(2));
+        }
+      }
+      draw();
+
+      document.addEventListener("visibilitychange", function(){
+        if(document.hidden){
+          running = false;
+          cancelAnimationFrame(raf);
+        } else if(!running){
+          running = true;
+          draw();
+        }
+      });
     })();
     </script>
   </body>
